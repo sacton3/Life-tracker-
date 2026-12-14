@@ -85,3 +85,16 @@ The schema is in `supabase/migrations/` and is already applied to the project.
 - After importing old rows, run `select private.sync_id_sequences();` so new IDs
   continue after the highest imported number.
 - Photos and voice notes will go in the private `attachments` storage bucket.
+
+## Signing in
+
+- **Password:** once signed in, open Settings > Account > Password, type a new
+  password twice and press Save password. After that, sign in with email and
+  password (this also works inside the Android app).
+- **Email link:** "Email me a sign-in link instead" on the sign-in screen. Supabase's
+  built-in email is rate limited, so it can refuse if asked several times in a row.
+
+## Android app
+
+`android-app/` wraps the live site in an Android app; see `android-app/README.md`.
+Download the newest APK from the repo's Releases page.

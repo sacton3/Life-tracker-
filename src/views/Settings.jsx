@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { THEMES, THEME_ORDER, sunTimes } from '../lib/themes.js';
+import SetPassword from './SetPassword.jsx';
 
 export default function Settings({ prefs, setPrefs, store, isOwner, user, member }) {
   const [note, setNote] = useState('');
@@ -67,7 +68,9 @@ export default function Settings({ prefs, setPrefs, store, isOwner, user, member
       )}
 
       <h2>Account</h2>
-      <div className="row">
+      <h3 style={{ margin: '0 0 8px' }}>Password</h3>
+      <SetPassword />
+      <div className="row" style={{ marginTop: 14 }}>
         <a className="btn" href="#/inbox" style={{ textDecoration: 'none' }}>Inbox</a>
         <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>

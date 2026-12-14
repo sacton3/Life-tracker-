@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.sacton3.lifetracker",
+  "appName": "Life Tracker",
+  "webDir": "www",
+  "server": {
+    "url": "https://sacton3.github.io/Life-tracker-/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

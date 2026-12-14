@@ -1,0 +1,10 @@
+{
+  "name": "life-tracker-android",
+  "private": true,
+  "description": "Android wrapper for the Life Tracker web app. It loads the live site, so app updates come from GitHub Pages.",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}
