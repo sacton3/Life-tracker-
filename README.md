@@ -35,12 +35,18 @@ decides what each account can see.
 
 ## Hosting
 
-Any static host works. Cloudflare Pages (free) is the plan:
+The app is hosted on GitHub Pages and built by GitHub Actions
+(`.github/workflows/pages.yml`) on every push to `main`.
 
-- Connect this GitHub repo in Cloudflare Pages.
-- Build command: `npm run build`. Output folder: `dist`.
-- Then add the site's address in Supabase under Authentication > URL Configuration
-  (Site URL and Redirect URLs) so the sign-in link comes back to it.
+One-time setup:
+
+- The repo must be public for Pages on GitHub's free plan (a paid plan allows
+  Pages from a private repo). Only the Supabase publishable key is in the code,
+  which is meant to be public; all data stays behind sign-in and row-level security.
+- In GitHub: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+- The app's address is https://sacton3.github.io/Life-tracker-/ .
+- In Supabase: Authentication > URL Configuration. Set the Site URL to that
+  address and add it under Redirect URLs, so the sign-in link comes back to it.
 
 ## Accounts and access
 
