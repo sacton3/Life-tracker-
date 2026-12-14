@@ -28,18 +28,24 @@ export async function makeReportPdf(sheet, pageH, { onePage = false } = {}) {
     .sort((a, b) => a - b);
 
   const S = 2; // render at twice the size so text stays sharp
+  // Draw an unscaled copy of the sheet on its own, at the top of an otherwise
+  // empty page, so nothing around it (or the phone's small window) cuts it off.
+  const W = sheet.offsetWidth, H = total;
   const canvas = await html2canvas(sheet, {
     scale: S,
     backgroundColor: '#ffffff',
     useCORS: true,
     logging: false,
+    x: 0, y: 0, scrollX: 0, scrollY: 0,
+    width: W, height: H,
+    windowWidth: W + 40, windowHeight: H + 40,
     onclone: (doc) => {
       const clone = doc.querySelector('[data-report-sheet]');
-      if (clone) {
-        clone.style.transform = 'none';
-        clone.parentElement.style.height = 'auto';
-        clone.parentElement.style.overflow = 'visible';
-      }
+      if (!clone) return;
+      doc.body.replaceChildren(clone);
+      doc.documentElement.style.background = doc.body.style.background = '#ffffff';
+      doc.body.style.margin = doc.body.style.padding = '0';
+      Object.assign(clone.style, { transform: 'none', margin: '0', position: 'absolute', left: '0', top: '0', boxShadow: 'none' });
     },
   });
 
