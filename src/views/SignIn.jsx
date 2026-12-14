@@ -6,7 +6,11 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [msg, setMsg] = useState('');
+  // An expired or already-used sign-in link comes back with #error_description=...
+  const [msg, setMsg] = useState(() => {
+    const m = window.location.hash.match(/error_description=([^&]+)/);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) + '. Send a new sign-in email.' : '';
+  });
 
   async function send(e) {
     e.preventDefault();

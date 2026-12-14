@@ -44,18 +44,19 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  const [accessCheck, setAccessCheck] = useState(0);
   useEffect(() => {
     if (!session) { setMember(session === null ? null : undefined); return; }
     supabase.from('members').select('*').eq('user_id', session.user.id).maybeSingle()
       .then(({ data }) => setMember(data || null));
-  }, [session]);
+  }, [session, accessCheck]);
 
   const store = useStore(Boolean(member));
 
   if (session === undefined) return <div className="main"><p className="sub">Loading…</p></div>;
   if (!session) return <SignIn />;
   if (member === undefined) return <div className="main"><p className="sub">Checking access…</p></div>;
-  if (!member) return <NoAccess email={session.user.email} />;
+  if (!member) return <NoAccess email={session.user.email} onRetry={() => { setMember(undefined); setAccessCheck((n) => n + 1); }} />;
 
   const isOwner = member.role === 'owner';
   const ctx = { store, prefs, setPrefs, isOwner, member, edit: setEditing, user: session.user };
@@ -111,14 +112,17 @@ export function SpaceSwitch({ prefs, setPrefs }) {
   );
 }
 
-function NoAccess({ email }) {
+function NoAccess({ email, onRetry }) {
   return (
     <div className="main" style={{ maxWidth: 520 }}>
       <h1>Almost in</h1>
       <div className="block stack">
         <p>You're signed in as <b>{email}</b>, but this account hasn't been given access yet.</p>
-        <p>Ask Claude (or the owner) to add it. Then reload this page.</p>
-        <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <p>Ask Claude (or the owner) to add it, then tap Check again. You stay signed in while you wait.</p>
+        <div className="row">
+          <button className="btn primary" onClick={onRetry}>Check again</button>
+          <button className="btn ghost" onClick={() => supabase.auth.signOut()}>Use another email</button>
+        </div>
       </div>
     </div>
   );

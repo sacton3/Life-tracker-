@@ -14,12 +14,18 @@ export function usePrefs() {
 }
 
 export function useHashRoute() {
-  const read = () => (window.location.hash.replace(/^#\/?/, '') || 'today');
+  // A sign-in link lands with #access_token=... (or #error=...) in the address;
+  // the sign-in code reads that, so the screen just shows Today.
+  const read = () => {
+    const h = window.location.hash.replace(/^#\/?/, '');
+    return !h || /(^|&)(access_token|error|error_code)=/.test(h) ? 'today' : h;
+  };
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const on = () => setRoute(read());
     window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    window.addEventListener('popstate', on);
+    return () => { window.removeEventListener('hashchange', on); window.removeEventListener('popstate', on); };
   }, []);
   return route;
 }
