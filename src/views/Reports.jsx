@@ -21,7 +21,7 @@ export default function Reports({ store, member }) {
     if (!sheet) return;
     setBusy(true);
     try {
-      const pdf = await makeReportPdf(sheet, PAGE_H);
+      const pdf = await makeReportPdf(sheet, PAGE_H, { onePage: kind === 'morning' });
       const name = { morning: 'Morning report', status: 'Task status', l10: 'L10 synopsis' }[kind];
       await savePdf(pdf, `${name} ${new Date().toLocaleDateString('en-CA')}.pdf`);
     } catch (e) {
@@ -85,8 +85,10 @@ function Paper({ children, fit, watch }) {
   useEffect(() => {
     const measure = () => setScale(Math.min(1, (outer.current?.clientWidth || PAGE_W) / PAGE_W));
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // Watch the box itself: a scrollbar appearing changes its width without a resize.
+    const ro = new ResizeObserver(measure);
+    if (outer.current) ro.observe(outer.current);
+    return () => ro.disconnect();
   }, []);
 
   return (

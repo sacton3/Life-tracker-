@@ -15,7 +15,7 @@ export function nativeShareAvailable() {
   return Boolean(cap?.isPluginAvailable?.('Share') && cap?.isPluginAvailable?.('Filesystem'));
 }
 
-export async function makeReportPdf(sheet, pageH) {
+export async function makeReportPdf(sheet, pageH, { onePage = false } = {}) {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
 
   // Measure in unscaled sheet pixels (the sheet may be shrunk to fit a phone).
@@ -45,6 +45,14 @@ export async function makeReportPdf(sheet, pageH) {
 
   const pdf = new jsPDF({ unit: 'in', format: 'letter', orientation: 'portrait' });
   const widthIn = sheet.offsetWidth / IN;
+  if (onePage) {
+    // The morning report is one page: if it is still too tall at the smallest
+    // text size, shrink the whole sheet onto the page.
+    const k1 = Math.min(1, pageH / total);
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG',
+      MARGIN + (widthIn * (1 - k1)) / 2, MARGIN, widthIn * k1, (total * k1) / IN);
+    return pdf;
+  }
   let y = 0;
   let first = true;
   while (y < total - 1) {
