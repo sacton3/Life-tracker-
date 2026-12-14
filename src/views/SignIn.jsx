@@ -47,7 +47,7 @@ export default function SignIn() {
       <p className="sub">Work and home in one place.</p>
       <div className="block stack">
         {mode === 'password' ? (
-          <form className="stack" onSubmit={withPassword}>
+          <form key="pw" className="stack" onSubmit={withPassword}>
             <div className="field"><label htmlFor="em">Email</label>
               <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
             <div className="field"><label htmlFor="pw">Password</label>
@@ -56,14 +56,14 @@ export default function SignIn() {
             <button type="button" className="btn ghost" onClick={() => pick('link')}>Email me a sign-in link instead</button>
           </form>
         ) : !sent ? (
-          <form className="stack" onSubmit={send}>
+          <form key="link" className="stack" onSubmit={send}>
             <div className="field"><label htmlFor="em">Email</label>
               <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
             <button className="btn primary">Send sign-in email</button>
             <button type="button" className="btn ghost" onClick={() => pick('password')}>Sign in with a password instead</button>
           </form>
         ) : (
-          <form className="stack" onSubmit={verify}>
+          <form key="code" className="stack" onSubmit={verify}>
             <p>Check <b>{email}</b> and tap the link in the email on this device. If the email shows a 6-digit code, you can type it here instead.</p>
             <div className="field"><label htmlFor="code">Code</label>
               <input id="code" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" /></div>
