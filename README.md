@@ -88,7 +88,7 @@ The schema is in `supabase/migrations/` and is already applied to the project.
 Settings > Reports (and Reports in the side rail on a computer) builds three
 reports from live data: a one-page morning report (Work and Home), task status
 (projects by department with their open tasks, then Home) and the Development
-L10 synopsis for a date range. Print / Save PDF uses the browser's print dialog.
+L10 synopsis for a date range. Download PDF builds the file in the page (in the Android app the button is Save / share PDF and opens the share sheet, so the file can go to Drive, Gmail or Files). Print uses the browser's print dialog.
 
 ## Signing in
 

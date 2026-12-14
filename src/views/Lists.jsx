@@ -29,6 +29,10 @@ export default function Lists(ctx) {
   if (hits) rows = rows.filter((t) => hits.has(t.id));
   // Hide done applies unless the Done filter itself is picked.
   if (hideDone && status !== 'Done') rows = rows.filter((t) => t.status !== 'Done');
+  // A search that the status filter emptied: say how many closed tasks match.
+  const closedHits = hits && rows.length === 0 && status !== 'Done'
+    ? bySpace(store.tasks, prefs.space).filter((t) => hits.has(t.id) && (t.status === 'Done' || t.status === 'Archived')).length
+    : 0;
 
   // Full-text search runs in the database; it also matches task notes.
   async function search(e) {
@@ -56,12 +60,12 @@ export default function Lists(ctx) {
           <option value="open">Open</option><option value="late">Late</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}<option value="">Everything</option>
         </select>
-        <select value={project} onChange={(e) => setProject(e.target.value)} style={{ width: 'auto' }}>
+        <select value={project} onChange={(e) => setProject(e.target.value)} style={{ width: 'auto', flex: '1 1 160px', minWidth: 0 }}>
           <option value="">All projects</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         {prefs.space !== 'home' && (
           <select className="dept" value={dept} onChange={(e) => setDept(e.target.value)} style={{ width: 'auto' }}>
-            <option value="">RMA and R&amp;D</option><option>RMA</option><option>R&amp;D</option>
+            <option value="">Any department</option><option>RMA</option><option>R&amp;D</option>
           </select>
         )}
         {owners.length > 1 && (
@@ -91,7 +95,12 @@ export default function Lists(ctx) {
         <>
           <p className="sub">{rows.length} task{rows.length === 1 ? '' : 's'}</p>
           {rows.map((task) => <TaskRow key={task.id} task={task} projects={store.projects} {...ctx} />)}
-          {!store.loading && rows.length === 0 && <div className="block empty">No tasks match.</div>}
+          {!store.loading && rows.length === 0 && (
+            <div className="block empty">
+              No tasks match.
+              {closedHits > 0 && <> {closedHits} closed task{closedHits === 1 ? ' matches' : 's match'}. <button className="btn small" onClick={() => setStatus('Done')}>Show {closedHits === 1 ? 'it' : 'them'}</button></>}
+            </div>
+          )}
         </>
       )}
     </>

@@ -2,9 +2,11 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { supabase } from '../lib/supabase.js';
 import { today, addDays, shortDate, longToday, stamp } from '../lib/dates.js';
 import Logo from './Logo.jsx';
+import { makeReportPdf, savePdf, nativeShareAvailable } from '../lib/pdf.js';
 
 // Three printable reports built from live data for the signed-in account.
-// Print / Save as PDF uses the browser's print dialog; the layout is set for US Letter.
+// Download PDF (or Save / share PDF in the Android app) builds the file in the page;
+// Print uses the browser's print dialog. The layout is set for US Letter.
 const OPEN = (t) => t.status !== 'Done' && t.status !== 'Archived';
 const PAGE_W = 7.7 * 96; // letter width minus 0.4in margins, in CSS px
 const PAGE_H = 10.2 * 96;
@@ -13,6 +15,21 @@ const isNativeApp = () => /\bwv\b/.test(navigator.userAgent) || Boolean(window.C
 export default function Reports({ store, member }) {
   const [kind, setKind] = useState(() => localStorage.getItem('lt-report') || 'morning');
   const pick = (k) => { setKind(k); localStorage.setItem('lt-report', k); };
+  const [busy, setBusy] = useState(false);
+  async function exportPdf() {
+    const sheet = document.querySelector('[data-report-sheet]');
+    if (!sheet) return;
+    setBusy(true);
+    try {
+      const pdf = await makeReportPdf(sheet, PAGE_H);
+      const name = { morning: 'Morning report', status: 'Task status', l10: 'L10 synopsis' }[kind];
+      await savePdf(pdf, `${name} ${new Date().toLocaleDateString('en-CA')}.pdf`);
+    } catch (e) {
+      store.setError('Could not make the PDF: ' + (e?.message || e));
+    } finally {
+      setBusy(false);
+    }
+  }
   const [updates, setUpdates] = useState([]);
   useEffect(() => {
     supabase.from('project_updates').select('id, project_id, status, body, author, created_at')
@@ -23,7 +40,10 @@ export default function Reports({ store, member }) {
     <>
       <div className="row no-print">
         <h1 className="grow">Reports</h1>
-        <button className="btn primary" onClick={() => window.print()}>Print / Save PDF</button>
+        <button className="btn primary" disabled={busy || store.loading} onClick={exportPdf}>
+          {busy ? 'Making PDF…' : nativeShareAvailable() ? 'Save / share PDF' : 'Download PDF'}
+        </button>
+        {!isNativeApp() && <button className="btn" onClick={() => window.print()}>Print</button>}
       </div>
       <div className="row no-print" style={{ margin: '6px 0 14px' }}>
         <div className="seg" role="group" aria-label="Which report">
@@ -32,8 +52,8 @@ export default function Reports({ store, member }) {
           ))}
         </div>
       </div>
-      {isNativeApp() && (
-        <p className="sub no-print">To save a PDF from your phone, open this page in Chrome: sacton3.github.io/Life-tracker-/#/reports</p>
+      {isNativeApp() && !nativeShareAvailable() && (
+        <p className="sub no-print">This version of the Android app can't save files. Install the newest app from the Releases page, or open this page in Chrome.</p>
       )}
       {store.loading ? <p className="sub">Loading…</p> : (
         <Paper fit={kind === 'morning'} watch={kind + store.tasks.length + store.projects.length}>
@@ -71,7 +91,7 @@ function Paper({ children, fit, watch }) {
 
   return (
     <div ref={outer} className="paper-outer" style={{ height: height * scale }}>
-      <div ref={paper} className={'paper' + (fit ? ' one-page' : '')}
+      <div ref={paper} data-report-sheet="" className={'paper' + (fit ? ' one-page' : '')}
         style={{ width: PAGE_W, fontSize: font, transform: `scale(${scale})` }}>
         {children}
       </div>

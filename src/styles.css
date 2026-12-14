@@ -2,6 +2,7 @@
    come from CSS variables set by applyTheme(). */
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
+html, body { overflow-x: clip; }
 body {
   background: var(--bg); color: var(--ink);
   font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.35;
@@ -12,12 +13,14 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 
-.app { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - env(safe-area-inset-top)); }
-.main { padding: 16px 16px 110px; max-width: 980px; width: 100%; margin: 0 auto; }
+/* minmax(0, 1fr) keeps a wide control (a long project name in a select) from
+   stretching the page past the phone screen. */
+.app { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - env(safe-area-inset-top)); }
+.main { padding: 16px 16px 110px; max-width: 980px; width: 100%; min-width: 0; margin: 0 auto; }
 
 /* Desktop: side rail instead of bottom tabs. */
 @media (min-width: 900px) {
-  .app { grid-template-columns: 240px 1fr; }
+  .app { grid-template-columns: 240px minmax(0, 1fr); }
   .main { padding: 28px 36px 60px; }
   .tabs { display: none !important; }
 }
@@ -110,6 +113,7 @@ h2 { font-size: 20px; margin: 22px 0 10px; }
 input[type=text], input[type=email], input[type=password], input[type=date], input[type=time], input[type=search], select, textarea {
   width: 100%; border: 3px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--card); color: var(--ctext);
 }
+select { max-width: 100%; text-overflow: ellipsis; }
 textarea { min-height: 90px; resize: vertical; }
 .form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .form .wide { grid-column: 1 / -1; }

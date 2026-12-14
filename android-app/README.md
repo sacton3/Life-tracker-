@@ -20,3 +20,10 @@ build signs with them, so new APKs install over old ones:
 
 Without them, each build makes a new throwaway key. That works, but to install a
 newer APK you uninstall the old app first (then sign in again).
+
+## Plugins
+
+- `@capacitor/filesystem` and `@capacitor/share`: the Reports page writes the PDF
+  to the app's cache and opens Android's share sheet. The web code calls them
+  through `window.Capacitor.nativePromise`, so the website needs no Capacitor
+  packages of its own.

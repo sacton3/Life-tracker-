@@ -1,0 +1,86 @@
+// Builds a US Letter PDF from a report sheet in the page, then saves it:
+// in the Android app it opens the share sheet (Drive, Gmail, Files and so on),
+// in a browser it downloads the file.
+//
+// The sheet is drawn to an image, so the PDF looks exactly like the screen.
+// Page breaks fall between rows, never through a line of text.
+
+const IN = 96; // CSS pixels per inch
+const MARGIN = 0.4; // inches, same as the print layout
+
+const BREAK_AT = '.r-task, .r-proj, .r-proj-h, .r-sec, .r-band, .r-update, .r-table tr, .r-head, .r-stats, .r-note, .r-done-list, .r-shop';
+
+export function nativeShareAvailable() {
+  const cap = window.Capacitor;
+  return Boolean(cap?.isPluginAvailable?.('Share') && cap?.isPluginAvailable?.('Filesystem'));
+}
+
+export async function makeReportPdf(sheet, pageH) {
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+
+  // Measure in unscaled sheet pixels (the sheet may be shrunk to fit a phone).
+  const box = sheet.getBoundingClientRect();
+  const k = box.width / sheet.offsetWidth || 1;
+  const total = sheet.offsetHeight;
+  const breaks = [...sheet.querySelectorAll(BREAK_AT)]
+    .map((n) => Math.round((n.getBoundingClientRect().bottom - box.top) / k))
+    .filter((y) => y > 0 && y < total)
+    .sort((a, b) => a - b);
+
+  const S = 2; // render at twice the size so text stays sharp
+  const canvas = await html2canvas(sheet, {
+    scale: S,
+    backgroundColor: '#ffffff',
+    useCORS: true,
+    logging: false,
+    onclone: (doc) => {
+      const clone = doc.querySelector('[data-report-sheet]');
+      if (clone) {
+        clone.style.transform = 'none';
+        clone.parentElement.style.height = 'auto';
+        clone.parentElement.style.overflow = 'visible';
+      }
+    },
+  });
+
+  const pdf = new jsPDF({ unit: 'in', format: 'letter', orientation: 'portrait' });
+  const widthIn = sheet.offsetWidth / IN;
+  let y = 0;
+  let first = true;
+  while (y < total - 1) {
+    let cut = Math.min(total, y + pageH);
+    if (cut < total) {
+      const fits = breaks.filter((b) => b > y + pageH * 0.5 && b <= y + pageH);
+      if (fits.length) cut = fits[fits.length - 1];
+    }
+    const h = cut - y;
+    const part = document.createElement('canvas');
+    part.width = canvas.width;
+    part.height = Math.round(h * S);
+    const ctx = part.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, part.width, part.height);
+    ctx.drawImage(canvas, 0, Math.round(y * S), canvas.width, part.height, 0, 0, part.width, part.height);
+    if (!first) pdf.addPage('letter', 'portrait');
+    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, MARGIN, widthIn, h / IN);
+    first = false;
+    y = cut;
+  }
+  return pdf;
+}
+
+export async function savePdf(pdf, fileName) {
+  if (nativeShareAvailable()) {
+    const cap = window.Capacitor;
+    const data = pdf.output('datauristring').split(',')[1];
+    const { uri } = await cap.nativePromise('Filesystem', 'writeFile', { path: fileName, data, directory: 'CACHE' });
+    try {
+      await cap.nativePromise('Share', 'share', { title: fileName, files: [uri], dialogTitle: 'Save or send the report' });
+    } catch (e) {
+      // Closing the share sheet without picking anything is not an error.
+      if (!/cancel/i.test(e?.message || '')) throw e;
+    }
+    return;
+  }
+  pdf.save(fileName);
+}
