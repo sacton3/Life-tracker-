@@ -105,7 +105,7 @@ h2 { font-size: 20px; margin: 22px 0 10px; }
 /* Forms */
 .field { display: grid; gap: 4px; }
 .field label { font-size: 13px; font-weight: 700; }
-input[type=text], input[type=email], input[type=date], input[type=time], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=password], input[type=date], input[type=time], input[type=search], select, textarea {
   width: 100%; border: 3px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--card); color: var(--ctext);
 }
 textarea { min-height: 90px; resize: vertical; }
