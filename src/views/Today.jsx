@@ -1,3 +1,4 @@
+import Logo from './Logo.jsx';
 import React from 'react';
 import { TaskRow, bySpace } from './TaskRow.jsx';
 import { SpaceSwitch } from '../App.jsx';
@@ -24,7 +25,7 @@ export default function Today(ctx) {
 
   return (
     <>
-      <div className="row"><div className="grow"><h1>{longToday()}</h1></div><SpaceSwitch prefs={prefs} setPrefs={setPrefs} /></div>
+      <div className="row"><Logo size={36} /><div className="grow"><h1>{longToday()}</h1></div><SpaceSwitch prefs={prefs} setPrefs={setPrefs} /></div>
       <p className="sub">{store.loading ? 'Loading…' : `${due.length + late.length} due today · ${doneToday.length} done today`}</p>
       <div className="stats">
         <div className="block late stat"><div className="n">{late.length}</div><div className="l">Late</div></div>

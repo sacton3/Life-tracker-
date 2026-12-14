@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { THEMES, THEME_ORDER, sunTimes } from '../lib/themes.js';
 import SetPassword from './SetPassword.jsx';
+import Users from './Users.jsx';
 
 export default function Settings({ prefs, setPrefs, store, isOwner, user, member }) {
   const [note, setNote] = useState('');
@@ -11,14 +12,14 @@ export default function Settings({ prefs, setPrefs, store, isOwner, user, member
   const { sunset } = sunTimes();
 
   async function saveSetting(key, value) {
-    const { error } = await supabase.from('settings').upsert({ key, value });
+    const { error } = await supabase.from('settings').upsert({ key, value }, { onConflict: 'account_id,key' });
     if (error) store.setError(error.message);
   }
 
   return (
     <>
       <h1>Settings</h1>
-      <p className="sub">Signed in as {user.email} · {member.role === 'owner' ? 'owner' : 'view only'}</p>
+      <p className="sub">Signed in as {user.email} · {member.is_admin ? 'admin' : member.role === 'owner' ? 'owner' : 'view only'}</p>
 
       <h2>Theme on this device</h2>
       <div className="swatches">
@@ -66,6 +67,19 @@ export default function Settings({ prefs, setPrefs, store, isOwner, user, member
           </div>
         </>
       )}
+
+      {member.is_admin && (
+        <>
+          <h2>Users</h2>
+          <Users />
+        </>
+      )}
+
+      <h2>Reports</h2>
+      <div className="block row">
+        <span className="grow">Morning report, task status and L10 synopsis, ready to print or save as PDF.</span>
+        <a className="btn" href="#/reports" style={{ textDecoration: 'none' }}>Open reports</a>
+      </div>
 
       <h2>Account</h2>
       <h3 style={{ margin: '0 0 8px' }}>Password</h3>

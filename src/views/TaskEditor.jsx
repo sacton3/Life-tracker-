@@ -55,7 +55,7 @@ export default function TaskEditor({ task, close, store, isOwner }) {
           <div className="field"><label>Time</label><input type="time" value={(t.due_time || '').slice(0, 5)} onChange={(e) => set({ due_time: e.target.value })} readOnly={ro} /></div>
           <div className="field"><label>Priority</label>
             <select value={t.priority || ''} onChange={(e) => set({ priority: e.target.value })} disabled={ro}><option value="">None</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
-          {t.space === 'work' && <div className="field"><label>Department</label>
+          {t.space === 'work' && <div className="field dept"><label>Department</label>
             <select value={t.department || ''} onChange={(e) => set({ department: e.target.value })} disabled={ro}><option value="">None</option><option>RMA</option><option>R&amp;D</option></select></div>}
           <div className="field"><label>Project</label>
             <select value={t.project_id || ''} onChange={(e) => set({ project_id: e.target.value })} disabled={ro}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>

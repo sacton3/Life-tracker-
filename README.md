@@ -50,41 +50,45 @@ One-time setup:
 
 ## Accounts and access
 
-Sign-in is by email (a link or a 6-digit code). Signing in alone gives no
-access. An account only sees data once it has a row in `members`:
+Every account has its own private Work and Home. Each row carries an
+`account_id`, and row-level security only shows a person their own account's
+rows. A new account (signed up, invited or added by the admin) gets an empty
+Work and Home automatically, through the `on_auth_user_created` trigger.
 
-- `owner` sees and edits everything (Work and Home).
-- `viewer` sees only the spaces listed for it (Home by default) and can't edit.
-  Use this for the room screen's device.
+- The admin (Sam) has a Users section in Settings to add an account (email plus
+  an optional starting password, or an emailed invite), see accounts and remove
+  them. It calls the `admin-users` edge function in `supabase/functions/`, which
+  checks the caller is the admin and uses the project's secret key on the server.
+  No secret key is in this repo or the app.
+- `members.account_id` is whose data a signed-in person works in, so a room-screen
+  viewer could later be pointed at someone's Home (role `viewer`, spaces `{home}`).
+- The department field (RMA, R&D) is shown only to the admin.
 
-After Sam signs in once, make his account the owner (Supabase SQL editor):
-
-```sql
-insert into public.members (user_id, role, spaces, label)
-select id, 'owner', '{home,work}', 'Sam' from auth.users where email = 'SAM_EMAIL_HERE';
-```
-
-For the room screen, sign in there with a separate email once, then:
-
-```sql
-insert into public.members (user_id, role, spaces, label)
-select id, 'viewer', '{home}', 'Room screen' from auth.users where email = 'ROOM_EMAIL_HERE';
-```
-
-Recommended once both accounts exist: turn off new sign-ups in Supabase
+Recommended now that the admin can add accounts: turn off new sign-ups in Supabase
 (Authentication > Sign In / Providers > "Allow new users to sign up").
 
 ## Database
 
 The schema is in `supabase/migrations/` and is already applied to the project.
 
-- IDs: work tasks `T-###` (continuing from 131), work projects `P-###` (from 25),
-  home tasks `H-###`, home projects `HP-##`. They are assigned automatically.
+- IDs are numbered per account: work tasks `T-###`, work projects `P-###`,
+  home tasks `H-###`, home projects `HP-##`, assigned automatically from
+  `private.id_counters`. A new account starts at T-001, H-001, P-001 and HP-01.
+- Rows added through SQL must set `account_id` (the owner's auth user id),
+  because there is no signed-in user to fill it in.
 - `history` records each changed field. Edits made through SQL can name who made them:
   `select set_config('app.actor', 'Claude (for Sam)', true);` before the change.
-- After importing old rows, run `select private.sync_id_sequences();` so new IDs
-  continue after the highest imported number.
-- Photos and voice notes will go in the private `attachments` storage bucket.
+- After importing old rows, run `select private.sync_id_counters('<account id>');`
+  so new IDs continue after the highest imported number.
+- Photos and voice notes will go in the private `attachments` storage bucket,
+  in a folder named for the account.
+
+## Reports
+
+Settings > Reports (and Reports in the side rail on a computer) builds three
+reports from live data: a one-page morning report (Work and Home), task status
+(projects by department with their open tasks, then Home) and the Development
+L10 synopsis for a date range. Print / Save PDF uses the browser's print dialog.
 
 ## Signing in
 

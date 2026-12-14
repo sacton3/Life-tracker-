@@ -3,6 +3,7 @@ import { TaskRow, bySpace } from './TaskRow.jsx';
 import { SpaceSwitch } from '../App.jsx';
 import { supabase } from '../lib/supabase.js';
 import { dueState } from '../lib/dates.js';
+import HideDone, { useHideDone } from './HideDone.jsx';
 
 const STATUSES = ['To Do', 'In Progress', 'Blocked', 'Done'];
 
@@ -14,6 +15,7 @@ export default function Lists(ctx) {
   const [dept, setDept] = useState('');
   const [owner, setOwner] = useState('');
   const [hits, setHits] = useState(null);
+  const [hideDone, toggleHideDone] = useHideDone(store);
 
   const owners = useMemo(() => [...new Set(store.tasks.map((t) => t.owner).filter(Boolean))].sort(), [store.tasks]);
 
@@ -25,6 +27,8 @@ export default function Lists(ctx) {
   if (dept) rows = rows.filter((t) => t.department === dept);
   if (owner) rows = rows.filter((t) => t.owner === owner);
   if (hits) rows = rows.filter((t) => hits.has(t.id));
+  // Hide done applies unless the Done filter itself is picked.
+  if (hideDone && status !== 'Done') rows = rows.filter((t) => t.status !== 'Done');
 
   // Full-text search runs in the database; it also matches task notes.
   async function search(e) {
@@ -56,7 +60,7 @@ export default function Lists(ctx) {
           <option value="">All projects</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         {prefs.space !== 'home' && (
-          <select value={dept} onChange={(e) => setDept(e.target.value)} style={{ width: 'auto' }}>
+          <select className="dept" value={dept} onChange={(e) => setDept(e.target.value)} style={{ width: 'auto' }}>
             <option value="">RMA and R&amp;D</option><option>RMA</option><option>R&amp;D</option>
           </select>
         )}
@@ -65,6 +69,7 @@ export default function Lists(ctx) {
             <option value="">Anyone</option>{owners.map((o) => <option key={o}>{o}</option>)}
           </select>
         )}
+        <HideDone on={hideDone} toggle={toggleHideDone} />
         <div className="seg">
           <button className={prefs.listView === 'list' ? 'on' : ''} onClick={() => setPrefs({ listView: 'list' })}>List</button>
           <button className={prefs.listView === 'board' ? 'on' : ''} onClick={() => setPrefs({ listView: 'board' })}>Board</button>
@@ -72,7 +77,7 @@ export default function Lists(ctx) {
       </div>
       {prefs.listView === 'board' ? (
         <div className="board">
-          {STATUSES.map((s) => {
+          {STATUSES.filter((s) => !(hideDone && s === 'Done')).map((s) => {
             const col = rows.filter((t) => t.status === s);
             return (
               <div className="col" key={s}>

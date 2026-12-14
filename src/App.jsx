@@ -13,6 +13,8 @@ import Settings from './views/Settings.jsx';
 import Room from './views/Room.jsx';
 import TaskEditor from './views/TaskEditor.jsx';
 import QuickAdd from './views/QuickAdd.jsx';
+import Reports from './views/Reports.jsx';
+import Logo from './views/Logo.jsx';
 
 const NAV = [
   ['today', 'Today', '☀'],
@@ -71,13 +73,14 @@ export default function App() {
   else if (page === 'shopping') view = <Shopping {...ctx} />;
   else if (page === 'inbox') view = <Inbox {...ctx} />;
   else if (page === 'settings') view = <Settings {...ctx} />;
+  else if (page === 'reports') view = <Reports {...ctx} />;
   else view = <Today {...ctx} />;
 
   return (
-    <div className="app">
+    <div className={'app' + (member.is_admin ? '' : ' no-dept')}>
       <nav className="rail">
-        <div className="brand">Life Tracker</div>
-        {[...NAV.slice(0, 4), ['inbox', 'Inbox', '✉'], ['settings', 'Settings', '⚙']].map(([key, label, ic]) => (
+        <div className="brand"><Logo size={34} /> Life Tracker</div>
+        {[...NAV.slice(0, 4), ['inbox', 'Inbox', '✉'], ['reports', 'Reports', '▤'], ['settings', 'Settings', '⚙']].map(([key, label, ic]) => (
           <a key={key} href={'#/' + key} className={page === key || (page === '' && key === 'today') ? 'on' : ''}>{ic} {label}</a>
         ))}
         <a href="#/room">▣ Room screen</a>
@@ -86,11 +89,11 @@ export default function App() {
       </nav>
       <main className="main">
         {store.error && <div className="block error" style={{ marginBottom: 12 }}>{store.error} <button className="btn small" onClick={() => store.setError(null)}>OK</button></div>}
-        {view}
+        <div className="page" key={route + '|' + prefs.space}>{view}</div>
       </main>
       <nav className="tabs">
         {NAV.map(([key, label, ic]) => (
-          <a key={key} href={'#/' + key} className={page === key || (page === '' && key === 'today') ? 'on' : ''}>
+          <a key={key} href={'#/' + key} className={page === key || (page === '' && key === 'today') || (key === 'settings' && ['inbox', 'reports'].includes(page)) ? 'on' : ''}>
             <span className="ic">{ic}</span>{label}
           </a>
         ))}

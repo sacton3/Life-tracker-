@@ -85,3 +85,8 @@ export async function saveProject(project) {
   if (project.id) return supabase.from('projects').update(fields).eq('id', project.id).select().single();
   return supabase.from('projects').insert(fields).select().single();
 }
+
+// Saves one setting for the signed-in account (each account has its own settings).
+export async function saveSetting(key, value) {
+  return supabase.from('settings').upsert({ key, value }, { onConflict: 'account_id,key' });
+}

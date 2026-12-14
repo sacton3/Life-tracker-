@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import Logo from './Logo.jsx';
 
 // Sign-in: email + password, or an emailed sign-in link (and code, if the email template includes one).
 export default function SignIn() {
@@ -43,7 +44,7 @@ export default function SignIn() {
 
   return (
     <div className="main" style={{ maxWidth: 460, paddingTop: '12vh' }}>
-      <h1>Life Tracker</h1>
+      <h1 className="row" style={{ gap: 12 }}><Logo size={44} /> Life Tracker</h1>
       <p className="sub">Work and home in one place.</p>
       <div className="block stack">
         {mode === 'password' ? (

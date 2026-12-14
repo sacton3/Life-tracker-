@@ -18,7 +18,7 @@ export function TaskRow({ task, projects, edit, isOwner, store }) {
         <div className="title" onClick={() => edit(task)}>{task.title}</div>
         <div className="meta">
           <span className={'chip ' + task.space}>{task.id}</span>
-          {task.department && <span className="chip">{task.department}</span>}
+          {task.department && <span className="chip dept">{task.department}</span>}
           {task.due_date && <span className={'chip ' + (due === 'none' ? '' : due)}>{due === 'late' ? 'Late · ' : ''}{shortDate(task.due_date)}{task.due_time ? ' ' + timeLabel(task.due_time) : ''}</span>}
           {task.status !== 'To Do' && !done && <span className="chip">{task.status}</span>}
           {task.priority === 'high' && <span className="chip late">High</span>}
