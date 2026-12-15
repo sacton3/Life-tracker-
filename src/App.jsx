@@ -80,10 +80,9 @@ export default function App() {
     <div className={'app' + (member.is_admin ? '' : ' no-dept')}>
       <nav className="rail">
         <div className="brand"><Logo size={34} /> Life Tracker</div>
-        {[...NAV.slice(0, 4), ['inbox', 'Inbox', '✉'], ['reports', 'Reports', '▤'], ['settings', 'Settings', '⚙']].map(([key, label, ic]) => (
+        {[...NAV.slice(0, 4), ['inbox', 'Inbox', '✉'], ['reports', 'Reports', '▤'], ['room', 'Room screen', '▣'], ['settings', 'Settings', '⚙']].map(([key, label, ic]) => (
           <a key={key} href={'#/' + key} className={page === key || (page === '' && key === 'today') ? 'on' : ''}>{ic} {label}</a>
         ))}
-        <a href="#/room">▣ Room screen</a>
         <div className="spacer" />
         <SpaceSwitch prefs={prefs} setPrefs={setPrefs} />
       </nav>

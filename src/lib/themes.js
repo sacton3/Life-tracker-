@@ -105,7 +105,31 @@ export const THEMES = {
     fill: "#2B1250",
   },
 };
-export const THEME_ORDER = ["mint", "night", "bubblegum", "lime"];
+// Quieter themes for work (added Dec 15): same blocks, calmer colors.
+Object.assign(THEMES, {
+  paper: {
+    name: "Paper", kind: "Work (light)",
+    bg: "#EFECE4", ink: "#1C2128", line: "#1C2128", shadow: "#1C2128", card: "#FFFFFF", ctext: "#1C2128", muted: "#666B73",
+    work: "#2F5D8C", workT: "#FFFFFF", home: "#D08A3A", homeT: "#1C2128", late: "#C2413A", lateT: "#FFFFFF",
+    soon: "#E9C46A", soonT: "#1C2128", dark: "#1C2128", darkT: "#FFFFFF", workTint: "#CFDCEB", homeTint: "#F2DDC4",
+    tintT: "#1C2128", track: "#FFFFFF", fill: "#1C2128",
+  },
+  slate: {
+    name: "Slate", kind: "Work (light)",
+    bg: "#D9E1E8", ink: "#0F1720", line: "#0F1720", shadow: "#0F1720", card: "#FFFFFF", ctext: "#0F1720", muted: "#5C6875",
+    work: "#1F4E79", workT: "#FFFFFF", home: "#2A9D8F", homeT: "#0F1720", late: "#C8414F", lateT: "#FFFFFF",
+    soon: "#F2D36B", soonT: "#0F1720", dark: "#0F1720", darkT: "#FFFFFF", workTint: "#C7D6E6", homeTint: "#C3E8E3",
+    tintT: "#0F1720", track: "#FFFFFF", fill: "#0F1720",
+  },
+  graphite: {
+    name: "Graphite", kind: "Work (dark)",
+    bg: "#2A2E35", ink: "#E8EAED", line: "#E8EAED", shadow: "#121418", card: "#363B43", ctext: "#E8EAED", muted: "#A6ACB5",
+    work: "#6E98EC", workT: "#0E0F12", home: "#E0A458", homeT: "#0E0F12", late: "#E5636F", lateT: "#0E0F12",
+    soon: "#E8D27A", soonT: "#0E0F12", dark: "#E8EAED", darkT: "#2A2E35", workTint: "#2E3F63", homeTint: "#5A4326",
+    tintT: "#E8EAED", track: "#2A2E35", fill: "#E8EAED",
+  },
+});
+export const THEME_ORDER = ["mint", "night", "paper", "slate", "graphite", "bubblegum", "lime"];
 
 const VAR_NAMES = {
   bg: '--bg', ink: '--ink', line: '--line', shadow: '--shadow', card: '--card', ctext: '--ctext',

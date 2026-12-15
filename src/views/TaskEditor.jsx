@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { saveTask } from '../lib/store.js';
+import { saveTask, setShare, sharedIn } from '../lib/store.js';
 import { stamp } from '../lib/dates.js';
 
 const FIELD_NAMES = {
@@ -9,15 +9,29 @@ const FIELD_NAMES = {
   shopping: 'Shopping', link: 'Link',
 };
 
-export default function TaskEditor({ task, close, store, isOwner }) {
+export default function TaskEditor({ task, close, store, isOwner, member }) {
   const [t, setT] = useState({ space: 'home', status: 'To Do', ...task });
   const [history, setHistory] = useState([]);
   const [busy, setBusy] = useState(false);
   const set = (patch) => setT((x) => ({ ...x, ...patch }));
   const ro = !isOwner;
+  const fromOther = sharedIn(t, member);
+  const [targets, setTargets] = useState([]);
+  const shares = store.shares.filter((s) => s.account_id === t.account_id && s.task_id === t.id);
+
+  // People this task can be shared with (the other accounts in the app).
+  useEffect(() => {
+    if (!task.id || !isOwner || sharedIn(task, member)) return;
+    supabase.rpc('share_targets').then(({ data }) => setTargets(data || []));
+  }, [task.id, isOwner]);
+
+  async function toggleShare(accountId, on) {
+    const { error } = await setShare(t, accountId, on);
+    if (error) store.setError(error.message); else store.reload(['shares', 'tasks']);
+  }
 
   useEffect(() => {
-    if (!task.id || !isOwner) return;
+    if (!task.id || !isOwner || sharedIn(task, member)) return;
     supabase.from('history').select('*').eq('table_name', 'tasks').eq('record_id', task.id)
       .order('at', { ascending: false }).limit(50).then(({ data }) => setHistory(data || []));
   }, [task.id, isOwner]);
@@ -34,7 +48,7 @@ export default function TaskEditor({ task, close, store, isOwner }) {
   }
 
   async function archive() {
-    const { error } = await supabase.from('tasks').update({ status: 'Archived' }).eq('id', t.id);
+    const { error } = await supabase.from('tasks').update({ status: 'Archived' }).eq('account_id', t.account_id).eq('id', t.id);
     if (error) store.setError(error.message); else close();
   }
 
@@ -43,7 +57,7 @@ export default function TaskEditor({ task, close, store, isOwner }) {
   return (
     <div className="sheet-bg" onClick={close}>
       <form className="block sheet stack" onClick={(e) => e.stopPropagation()} onSubmit={save}>
-        <div className="row"><h2 className="grow" style={{ margin: 0 }}>{t.id || 'New task'}</h2><button type="button" className="btn small" onClick={close}>Close</button></div>
+        <div className="row"><h2 className="grow" style={{ margin: 0 }}>{t.id || 'New task'}{fromOther && <span className="chip soon" style={{ marginLeft: 8, fontSize: 13 }}>Shared with you</span>}</h2><button type="button" className="btn small" onClick={close}>Close</button></div>
         <div className="form">
           <div className="field wide"><label>Title</label><input type="text" required value={t.title || ''} onChange={(e) => set({ title: e.target.value })} readOnly={ro} /></div>
           <div className="field"><label>Work or home</label>
@@ -55,10 +69,10 @@ export default function TaskEditor({ task, close, store, isOwner }) {
           <div className="field"><label>Time</label><input type="time" value={(t.due_time || '').slice(0, 5)} onChange={(e) => set({ due_time: e.target.value })} readOnly={ro} /></div>
           <div className="field"><label>Priority</label>
             <select value={t.priority || ''} onChange={(e) => set({ priority: e.target.value })} disabled={ro}><option value="">None</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
-          {t.space === 'work' && <div className="field dept"><label>Department</label>
+          {t.space === 'work' && !fromOther && <div className="field dept"><label>Department</label>
             <select value={t.department || ''} onChange={(e) => set({ department: e.target.value })} disabled={ro}><option value="">None</option><option>RMA</option><option>R&amp;D</option></select></div>}
-          <div className="field"><label>Project</label>
-            <select value={t.project_id || ''} onChange={(e) => set({ project_id: e.target.value })} disabled={ro}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          {!fromOther && <div className="field"><label>Project</label>
+            <select value={t.project_id || ''} onChange={(e) => set({ project_id: e.target.value })} disabled={ro}><option value="">None</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>}
           <div className="field"><label>Owner</label><input type="text" value={t.owner || ''} onChange={(e) => set({ owner: e.target.value })} readOnly={ro} /></div>
           <div className="field wide"><label>Notes</label><textarea value={t.notes || ''} onChange={(e) => set({ notes: e.target.value })} readOnly={ro} /></div>
           <div className="field wide"><label>Link</label><input type="text" value={t.link || ''} onChange={(e) => set({ link: e.target.value })} readOnly={ro} /></div>
@@ -68,8 +82,22 @@ export default function TaskEditor({ task, close, store, isOwner }) {
         {isOwner && (
           <div className="row">
             <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-            {t.id && <button type="button" className="btn danger" onClick={archive}>Archive</button>}
+            {t.id && !fromOther && <button type="button" className="btn danger" onClick={archive}>Archive</button>}
           </div>
+        )}
+        {t.id && isOwner && !fromOther && targets.length > 0 && (
+          <>
+            <h2>Share</h2>
+            <p className="sub" style={{ margin: 0 }}>They'll see this one task in their lists and can update it. Nothing else of yours is shared.</p>
+            {targets.map((p) => {
+              const on = shares.some((s) => s.shared_with === p.account_id);
+              return (
+                <label key={p.account_id} className="row">
+                  <input type="checkbox" checked={on} onChange={(e) => toggleShare(p.account_id, e.target.checked)} /> Share with {p.email}
+                </label>
+              );
+            })}
+          </>
         )}
         {history.length > 0 && (
           <>

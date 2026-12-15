@@ -1,14 +1,16 @@
 import React from 'react';
-import { setTaskStatus } from '../lib/store.js';
+import { setTaskStatus, sharedIn } from '../lib/store.js';
 import { dueState, shortDate, timeLabel } from '../lib/dates.js';
 
-export function TaskRow({ task, projects, edit, isOwner, store }) {
+export function TaskRow({ task, projects, edit, isOwner, store, member }) {
   const done = task.status === 'Done';
   const due = dueState(task);
-  const project = projects?.find((p) => p.id === task.project_id);
+  const fromOther = sharedIn(task, member);
+  const project = fromOther ? null : projects?.find((p) => p.id === task.project_id && (!p.account_id || p.account_id === task.account_id));
+  const sharedOut = !fromOther && store?.shares?.some((s) => s.account_id === task.account_id && s.task_id === task.id);
   async function toggle() {
     if (!isOwner) return;
-    const { error } = await setTaskStatus(task.id, done ? 'To Do' : 'Done');
+    const { error } = await setTaskStatus(task, done ? 'To Do' : 'Done');
     if (error) store.setError(error.message);
   }
   return (
@@ -18,6 +20,8 @@ export function TaskRow({ task, projects, edit, isOwner, store }) {
         <div className="title" onClick={() => edit(task)}>{task.title}</div>
         <div className="meta">
           <span className={'chip ' + task.space}>{task.id}</span>
+          {fromOther && <span className="chip soon">Shared with you</span>}
+          {sharedOut && <span className="chip">Shared</span>}
           {task.department && <span className="chip dept">{task.department}</span>}
           {task.due_date && <span className={'chip ' + (due === 'none' ? '' : due)}>{due === 'late' ? 'Late · ' : ''}{shortDate(task.due_date)}{task.due_time ? ' ' + timeLabel(task.due_time) : ''}</span>}
           {task.status !== 'To Do' && !done && <span className="chip">{task.status}</span>}

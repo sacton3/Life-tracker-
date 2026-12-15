@@ -16,12 +16,14 @@ function StatusChip({ s }) {
 export default function Projects(ctx) {
   const { store, prefs, setPrefs, isOwner } = ctx;
   const [adding, setAdding] = useState(false);
-  const rows = bySpace(store.projects, prefs.space);
+  const [hideDone, toggleHideDone] = useHideDone(store);
+  const all = bySpace(store.projects, prefs.space);
+  const rows = hideDone ? all.filter((p) => p.computed_status !== 'Complete') : all;
   return (
     <>
       <div className="row"><div className="grow"><h1>Projects</h1></div><SpaceSwitch prefs={prefs} setPrefs={setPrefs} /></div>
-      <p className="sub">{rows.length} active</p>
-      {isOwner && <button className="btn" style={{ marginBottom: 14 }} onClick={() => setAdding(true)}>New project</button>}
+      <p className="sub">{rows.length} shown{all.length > rows.length ? ` · ${all.length - rows.length} complete hidden` : ''}</p>
+      <div className="row" style={{ marginBottom: 14 }}>{isOwner && <button className="btn" onClick={() => setAdding(true)}>New project</button>}<HideDone on={hideDone} toggle={toggleHideDone} /></div>
       <div className="grid2">
         {rows.map((p) => (
           <a key={p.id} href={'#/projects/' + encodeURIComponent(p.id)} className={'block stack'} style={{ textDecoration: 'none', borderTop: `12px solid var(--${p.space})` }}>
@@ -50,7 +52,7 @@ export function ProjectDetail(ctx) {
   useEffect(() => { loadUpdates(); }, [id, store.projects]);
 
   if (!p) return <><a href="#/projects">← Projects</a><div className="block empty">{store.loading ? 'Loading…' : 'Project not found.'}</div></>;
-  const tasks = store.tasks.filter((t) => t.project_id === id && !(hideDone && t.status === 'Done'));
+  const tasks = store.tasks.filter((t) => t.project_id === id && t.account_id === p.account_id && !(hideDone && t.status === 'Done'));
 
   async function addUpdate(e) {
     e.preventDefault();
@@ -72,7 +74,7 @@ export function ProjectDetail(ctx) {
         {isOwner && <div><button className="btn small" onClick={() => setEditing(true)}>Edit project</button></div>}
       </div>
       <div className="row"><h2 className="grow">Tasks</h2><HideDone on={hideDone} toggle={toggleHideDone} />{isOwner && <button className="btn small" onClick={() => ctx.edit({ space: p.space, project_id: p.id, department: p.department })}>Add task</button>}</div>
-      {tasks.map((task) => <TaskRow key={task.id} task={task} projects={store.projects} {...ctx} />)}
+      {tasks.map((task) => <TaskRow key={task.account_id + task.id} task={task} projects={store.projects} {...ctx} />)}
       {tasks.length === 0 && <div className="block empty">{hideDone && p.done ? 'All tasks are done.' : 'No tasks yet.'}</div>}
       <h2>Updates</h2>
       {isOwner && (

@@ -25,6 +25,7 @@ export default function Room({ store }) {
 
   return (
     <div className="room">
+      <a className="room-exit no-print" href="#/today" aria-label="Leave the room screen">✕</a>
       <div className="row">
         <div className="grow">
           <div className="clock">{now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })}</div>
@@ -37,7 +38,7 @@ export default function Room({ store }) {
           <h2>Today</h2>
           {tasks.length === 0 && <div className="item">All clear</div>}
           {tasks.slice(0, 12).map((x) => (
-            <div key={x.id} className="item">
+            <div key={x.account_id + x.id} className="item">
               <b>{x.title}</b>
               <span>{x.due_date && x.due_date < t ? 'Late' : x.due_time ? timeLabel(x.due_time) : x.due_date ? shortDate(x.due_date) : ''}</span>
             </div>

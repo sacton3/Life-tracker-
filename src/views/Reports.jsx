@@ -132,7 +132,7 @@ function Section({ title, items, projects, empty, showDue }) {
   return (
     <div className="r-sec">
       <div className="r-sec-h">{title} <span className="r-count">{items.length}</span></div>
-      {items.length ? items.map((t) => <TaskLine key={t.id} t={t} projects={projects} showDue={showDue} />) : <div className="r-muted">{empty}</div>}
+      {items.length ? items.map((t) => <TaskLine key={t.account_id + t.id} t={t} projects={projects} showDue={showDue} />) : <div className="r-muted">{empty}</div>}
     </div>
   );
 }
@@ -209,7 +209,7 @@ function ProjectBlock({ p, tasks }) {
   const tops = open.filter((t) => !t.parent_id || !ids.has(t.parent_id));
   const pct = p.total ? Math.round((100 * p.done) / p.total) : 0;
   const rows = [];
-  const walk = (t, d) => { rows.push(<TaskLine key={t.id} t={t} projects={NO_PROJECTS} showOwner indent={d} />); (kids.get(t.id) || []).forEach((k) => walk(k, d + 1)); };
+  const walk = (t, d) => { rows.push(<TaskLine key={t.account_id + t.id} t={t} projects={NO_PROJECTS} showOwner indent={d} />); (kids.get(t.id) || []).forEach((k) => walk(k, d + 1)); };
   tops.forEach((t) => walk(t, 0));
   return (
     <div className="r-proj">
@@ -292,7 +292,7 @@ export function L10({ store, updates }) {
           <div className="r-proj" key={p.id}>
             <div className="r-proj-h"><span className="r-id">{p.id}</span><b className="grow">{p.name}</b><span className={'r-st ' + cls(p.computed_status)}>{p.computed_status}</span></div>
             {u && <div className="r-update"><span className="r-muted">{stamp(u.created_at)}:</span> {u.body}</div>}
-            {open.map((t) => <TaskLine key={t.id} t={t} projects={NO_PROJECTS} showOwner />)}
+            {open.map((t) => <TaskLine key={t.account_id + t.id} t={t} projects={NO_PROJECTS} showOwner />)}
             {!open.length && <div className="r-muted r-none">No open tasks.</div>}
           </div>
         );
@@ -304,7 +304,7 @@ export function L10({ store, updates }) {
         <div className="r-proj" key={pid || 'none'}>
           <div className="r-proj-h">{pid && <span className="r-id">{pid}</span>}<b className="grow">{pid ? names.get(pid) || pid : 'General (no project)'}</b><span className="r-count">{ts.length}</span></div>
           {ts.map((t) => (
-            <div className="r-task" key={t.id}><span className="r-id">{t.id}</span><span className="grow">{t.title}</span><span className="r-due">{shortDate(today(new Date(t.done_at)))}</span></div>
+            <div className="r-task" key={t.account_id + t.id}><span className="r-id">{t.id}</span><span className="grow">{t.title}</span><span className="r-due">{shortDate(today(new Date(t.done_at)))}</span></div>
           ))}
         </div>
       ))}

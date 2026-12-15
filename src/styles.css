@@ -26,7 +26,9 @@ a { color: inherit; }
 }
 .rail { display: none; }
 @media (min-width: 900px) {
-  .rail { display: flex; flex-direction: column; gap: 10px; padding: 24px 18px; border-right: 3px solid var(--line); position: sticky; top: 0; height: 100vh; }
+  /* Scrolls on a short screen (a phone turned sideways) so no item is hidden. */
+  .rail { display: flex; flex-direction: column; gap: 10px; padding: 24px 18px; border-right: 3px solid var(--line); position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; }
+  .rail a { flex: none; }
   .rail .brand { font-weight: 700; font-size: 22px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
   .rail a { text-decoration: none; padding: 10px 14px; border: 3px solid transparent; border-radius: 12px; font-weight: 600; }
   .rail a.on { background: var(--card); color: var(--ctext); border-color: var(--line); box-shadow: 4px 4px 0 var(--shadow); }
@@ -146,6 +148,10 @@ textarea { min-height: 90px; resize: vertical; }
 .swatch.on { outline: 4px solid var(--ink); outline-offset: 3px; }
 
 /* Room screen: big type for a wall display. */
+.room-exit { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); z-index: 5;
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; text-decoration: none;
+  border: 2px solid currentColor; opacity: 0.35; font-weight: 700; }
+.room-exit:hover, .room-exit:focus { opacity: 1; }
 .room { min-height: 100vh; padding: 3vh 3vw; display: grid; gap: 2.4vh; grid-template-rows: auto 1fr; }
 .room .clock { font-size: 9vh; font-weight: 700; line-height: 1; }
 .room .date { font-size: 3.2vh; font-weight: 600; }
@@ -249,3 +255,8 @@ textarea { min-height: 90px; resize: vertical; }
   .paper { transform: none !important; border: 0; box-shadow: none; border-radius: 0; padding: 0; width: auto !important; }
   .paper.one-page { break-after: avoid; }
 }
+
+/* Quick links at the top of the More page (the phone's version of the side rail). */
+.menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 8px; }
+.menu a { text-decoration: none; font-weight: 700; text-align: center; padding: 12px 6px; }
+.menu a .ic { display: block; font-size: 22px; line-height: 1.2; }

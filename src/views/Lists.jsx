@@ -86,7 +86,7 @@ export default function Lists(ctx) {
             return (
               <div className="col" key={s}>
                 <h3>{s} <span className="chip">{col.length}</span></h3>
-                {col.map((task) => <TaskRow key={task.id} task={task} projects={store.projects} {...ctx} />)}
+                {col.map((task) => <TaskRow key={task.account_id + task.id} task={task} projects={store.projects} {...ctx} />)}
               </div>
             );
           })}
@@ -94,7 +94,7 @@ export default function Lists(ctx) {
       ) : (
         <>
           <p className="sub">{rows.length} task{rows.length === 1 ? '' : 's'}</p>
-          {rows.map((task) => <TaskRow key={task.id} task={task} projects={store.projects} {...ctx} />)}
+          {rows.map((task) => <TaskRow key={task.account_id + task.id} task={task} projects={store.projects} {...ctx} />)}
           {!store.loading && rows.length === 0 && (
             <div className="block empty">
               No tasks match.

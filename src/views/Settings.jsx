@@ -5,9 +5,7 @@ import SetPassword from './SetPassword.jsx';
 import Users from './Users.jsx';
 
 export default function Settings({ prefs, setPrefs, store, isOwner, user, member }) {
-  const [note, setNote] = useState('');
   const [words, setWords] = useState('');
-  useEffect(() => { setNote(store.settings.daily_note || ''); }, [store.settings.daily_note]);
   useEffect(() => { setWords((store.settings.shopping_words || []).join(', ')); }, [store.settings.shopping_words]);
   const { sunset } = sunTimes();
 
@@ -20,6 +18,12 @@ export default function Settings({ prefs, setPrefs, store, isOwner, user, member
     <>
       <h1>Settings</h1>
       <p className="sub">Signed in as {user.email} · {member.is_admin ? 'admin' : member.role === 'owner' ? 'owner' : 'view only'}</p>
+
+      <div className="menu">
+        <a className="block" href="#/room"><span className="ic">▣</span>Room screen</a>
+        <a className="block" href="#/reports"><span className="ic">▤</span>Reports</a>
+        <a className="block" href="#/inbox"><span className="ic">✉</span>Inbox</a>
+      </div>
 
       <h2>Theme on this device</h2>
       <div className="swatches">
@@ -54,11 +58,6 @@ export default function Settings({ prefs, setPrefs, store, isOwner, user, member
 
       {isOwner && (
         <>
-          <h2>Note for today</h2>
-          <div className="block stack">
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Shows on Today and on the room screen" />
-            <div><button className="btn" onClick={() => saveSetting('daily_note', note)}>Save note</button></div>
-          </div>
           <h2>Shopping words</h2>
           <div className="block stack">
             <p style={{ margin: 0 }}>A task that starts with one of these goes on the shopping list.</p>
@@ -75,17 +74,10 @@ export default function Settings({ prefs, setPrefs, store, isOwner, user, member
         </>
       )}
 
-      <h2>Reports</h2>
-      <div className="block row">
-        <span className="grow">Morning report, task status and L10 synopsis, ready to print or save as PDF.</span>
-        <a className="btn" href="#/reports" style={{ textDecoration: 'none' }}>Open reports</a>
-      </div>
-
       <h2>Account</h2>
       <h3 style={{ margin: '0 0 8px' }}>Password</h3>
       <SetPassword />
       <div className="row" style={{ marginTop: 14 }}>
-        <a className="btn" href="#/inbox" style={{ textDecoration: 'none' }}>Inbox</a>
         <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>
     </>

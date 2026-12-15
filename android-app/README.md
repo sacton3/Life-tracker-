@@ -10,16 +10,23 @@ https://github.com/sacton3/Life-tracker-/releases/latest/download/LifeTracker.ap
 
 ## Signing
 
-No signing key is kept in this repo. If these repository secrets exist, the
-build signs with them, so new APKs install over old ones:
+No signing key is kept in this repo (it is public). Every APK is signed with one
+permanent key, kept as two repository secrets
+(Settings > Secrets and variables > Actions):
 
-- `ANDROID_KEYSTORE_BASE64` (base64 of a .jks file)
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
+- `ANDROID_KEYSTORE_BASE64`: the keystore file, base64
+- `ANDROID_KEYSTORE_PASSWORD`: its password (the key alias is `lifetracker`,
+  the key password is the same; `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
+  override them if set)
 
-Without them, each build makes a new throwaway key. That works, but to install a
-newer APK you uninstall the old app first (then sign in again).
+Because the key never changes, a new APK installs over the old app. Without the
+secrets the build stops before publishing, so no APK with a different key goes out.
+
+## Screen insets
+
+`native/MainActivity.java` replaces Capacitor's generated activity. It pads the
+page clear of the status bar, navigation bar, camera cutout and keyboard, in
+portrait and landscape, so `adjustMarginsForEdgeToEdge` is off.
 
 ## Plugins
 

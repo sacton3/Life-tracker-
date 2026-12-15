@@ -31,6 +31,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Create the Android project
         run: npx cap add android && npx cap sync android
+      - name: Screen insets (status bar, cutout, keyboard)
+        run: cp native/MainActivity.java android/app/src/main/java/io/github/sacton3/lifetracker/MainActivity.java
       - name: App icon
         run: |
           RES=android/app/src/main/res
@@ -43,6 +45,7 @@ jobs:
       - name: Build
         run: cd android && ./gradlew --no-daemon assembleRelease
       - name: Sign
+        id: sign
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -50,21 +53,25 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/release.jks
-          else
-            echo "No signing secrets set: using a throwaway key for this build."
-            KS_PASS=$(openssl rand -hex 16); KEY_PASS=$KS_PASS; KEY_ALIAS=lifetracker
-            keytool -genkeypair -keystore $RUNNER_TEMP/release.jks -storepass "$KS_PASS" -keypass "$KEY_PASS" \
-              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Life Tracker"
+          # Every APK is signed with the same permanent key, so a new one installs
+          # over the old one. Without the key no APK is published at all.
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::warning::The signing secrets aren't set yet (ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD), so no APK was published. See android-app/README.md."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          KEY_ALIAS=${KEY_ALIAS:-lifetracker}
+          KEY_PASS=${KEY_PASS:-$KS_PASS}
+          echo "$KS_B64" | base64 -d > $RUNNER_TEMP/release.jks
           IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           $BT/zipalign -f -p 4 "$IN" aligned.apk
           $BT/apksigner sign --ks $RUNNER_TEMP/release.jks --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" \
             --key-pass env:KEY_PASS --out LifeTracker.apk aligned.apk
           $BT/apksigner verify LifeTracker.apk
           rm -f $RUNNER_TEMP/release.jks
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: Publish release
+        if: steps.sign.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-${{ github.run_number }}

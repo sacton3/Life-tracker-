@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { SpaceSwitch } from '../App.jsx';
 import { bySpace } from './TaskRow.jsx';
+import HideDone, { useHideDone } from './HideDone.jsx';
 
 // Items come from tasks that start with buy/get/order… or are added here.
 // Ticking an item marks its task done; bought items stay visible until midnight.
@@ -9,7 +10,9 @@ export default function Shopping(ctx) {
   const { store, prefs, setPrefs, isOwner } = ctx;
   const [item, setItem] = useState('');
   const [where, setWhere] = useState('');
-  const rows = bySpace(store.shopping, prefs.space);
+  const [hideDone, toggleHideDone] = useHideDone(store);
+  const all = bySpace(store.shopping, prefs.space);
+  const rows = hideDone ? all.filter((s) => !s.bought) : all;
 
   async function add(e) {
     e.preventDefault();
@@ -33,12 +36,12 @@ export default function Shopping(ctx) {
 
   const groups = {};
   for (const s of rows) (groups[s.store || 'Anywhere'] ||= []).push(s);
-  const left = rows.filter((s) => !s.bought).length;
+  const left = all.filter((s) => !s.bought).length;
 
   return (
     <>
       <div className="row"><div className="grow"><h1>Shopping</h1></div><SpaceSwitch prefs={prefs} setPrefs={setPrefs} /></div>
-      <p className="sub">{left} to buy</p>
+      <div className="row" style={{ marginBottom: 14 }}><p className="sub grow" style={{ margin: 0 }}>{left} to buy</p><HideDone on={hideDone} toggle={toggleHideDone} /></div>
       {isOwner && (
         <form className="row" style={{ marginBottom: 14 }} onSubmit={add}>
           <input type="text" placeholder="Add an item" value={item} onChange={(e) => setItem(e.target.value)} style={{ flex: 2, minWidth: 160 }} />
@@ -66,7 +69,7 @@ export default function Shopping(ctx) {
           </div>
         ))}
       </div>
-      {!store.loading && rows.length === 0 && <div className="block empty">The list is empty.</div>}
+      {!store.loading && rows.length === 0 && <div className="block empty">{all.length ? 'Everything is bought.' : 'The list is empty.'}</div>}
     </>
   );
 }
