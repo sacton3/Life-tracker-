@@ -66,3 +66,18 @@ revoke all on function public.share_targets() from public, anon;
 grant execute on function public.share_targets() to authenticated;
 
 alter publication supabase_realtime add table public.task_shares;
+
+-- Applied right after (task_shares_created_by, guard_shared_edit_fix):
+alter table public.task_shares alter column created_by set default (auth.jwt() ->> 'email');
+create or replace function private.guard_shared_edit()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if auth.uid() is not null and old.account_id is distinct from private.my_account() then
+    new.account_id := old.account_id;
+    new.id := old.id;
+    new.space := old.space;
+    new.project_id := old.project_id;
+    new.department := old.department;
+  end if;
+  return new;
+end $$;
