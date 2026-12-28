@@ -23,7 +23,10 @@ const ok = <T>(r: { data: T; error: { message: string } | null }) => { if (r.err
 type Cal = { key: string; google_id: string | null; access: string };
 let cached: { locked: string; token: string; until: number } | null = null;
 
-Deno.serve(async (req) => {
+// Whatever goes wrong, the app gets an answer it can read.
+Deno.serve((req) => handle(req).catch((x) => { console.error((x as Error).message); return json({ error: 'Something went wrong on the server. Try again in a minute.' }, 500); }));
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
   const g = setup();
@@ -111,4 +114,4 @@ Deno.serve(async (req) => {
   } catch (x) {
     return json({ state: 'on', events: [], changed: false, error: me.is_admin ? (x as Error).message : undefined });
   }
-});
+}

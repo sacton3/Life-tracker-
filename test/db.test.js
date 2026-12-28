@@ -49,8 +49,7 @@ before(async () => {
   await db.exec(`insert into auth.users values ('${B}', 'b@test.invalid')`);
   await db.exec(`update public.members set is_admin = (user_id = '${A}')`);
   snapshot = new Map((await root1(catalog)).map((r) => [r.k, r.v]));
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261228033949_daybook_additions.sql', import.meta.url), 'utf8'));
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261228040810_google_sign_in.sql', import.meta.url), 'utf8'));
+  for (const f of readdirSync(root).sort().filter((x) => /daybook|google/.test(x))) await db.exec(readFileSync(new URL(f, root), 'utf8'));
   await db.exec(`insert into auth.users values ('${C}', 'c@test.invalid')`); // a coworker, added later
 });
 
@@ -186,6 +185,32 @@ test('nobody but the server can reach the Google sign-in', async () => {
   assert.equal((await root1(`select count(*)::int n from private.google_calendars where sync_token is not null or error is not null`))[0].n, 0);
   await server(`select gcal_token_save(null)`);
   assert.equal((await server(`select gcal_token() v`))[0].v, null);
+});
+
+// Supabase's API roles refuse a bare update or delete, though a trial as the database owner lets it pass.
+test('no function changes a whole table without a where', async () => {
+  const bad = [];
+  for (const { f, src } of await root1(`select p.oid::regprocedure::text f, p.prosrc src from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private') and p.prokind = 'f'`)) {
+    for (const s of src.replace(/--.*$/gm, '').split(';')) if (/\b(update\s+(public|private)\.\w+(\s+\w+)?\s+set|delete\s+from)\b/i.test(s) && !/\bwhere\b/i.test(s)) bad.push(f);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('every call the app and the sync make fits the database', async () => {
+  const code = ['src/lib/live.js', 'supabase/functions/gcal-sync/index.ts'].map((f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  const fns = new Map((await root1(`select p.proname n, p.proargnames[1:p.pronargs] a, p.pronargs - p.pronargdefaults need from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'`)).map((r) => [r.n, r]));
+  const calls = [...code.matchAll(/\.rpc\('(\w+)'(?:, \{([^}]*)\})?/g)];
+  assert.ok(calls.length > 15);
+  for (const [, name, body = ''] of calls) {
+    const f = fns.get(name); assert.ok(f, name + ' is in the database');
+    const sent = body.split(/,(?![^(\[]*[)\]])/).map((x) => x.split(':')[0].trim()).filter(Boolean);
+    for (const k of sent) assert.ok(f.a?.includes(k), `${name} takes ${k}`);
+    assert.ok(sent.length >= f.need, name + ' gets all it needs');
+  }
+  const cols = new Map(); for (const r of await root1(`select table_name t, column_name c from information_schema.columns where table_schema = 'public'`)) cols.set(r.t, (cols.get(r.t) || new Set()).add(r.c));
+  for (const [, t] of code.matchAll(/\.from\('(\w+)'\)/g)) assert.ok(cols.has(t), t + ' is a table');
+  for (const [, t, list] of code.matchAll(/\.from\('(\w+)'\)\.select\('([^'*]+)'\)/g)) for (const c of list.split(',')) assert.ok(cols.get(t).has(c.trim()), `${t}.${c.trim()}`);
+  for (const [name, t] of [['EDITABLE', 'tasks'], ['PROJECT', 'projects'], ['MEAL', 'meals']]) for (const [, c] of code.match(new RegExp(`const ${name} = \\[([^\\]]*)`))[1].matchAll(/'(\w+)'/g)) assert.ok(cols.get(t).has(c), `${t}.${c}`);
 });
 
 test('undo takes it all out and leaves the rest', async () => {

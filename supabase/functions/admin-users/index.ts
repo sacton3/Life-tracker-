@@ -20,7 +20,10 @@ function secretKey(): string {
   return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 }
 
-Deno.serve(async (req) => {
+// Whatever goes wrong, the app gets an answer it can read.
+Deno.serve((req) => handle(req).catch((x) => { console.error((x as Error).message); return json({ error: 'Something went wrong on the server. Try again in a minute.' }, 500); }));
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
 
@@ -80,4 +83,4 @@ Deno.serve(async (req) => {
   }
 
   return json({ error: 'Unknown action.' }, 400);
-});
+}

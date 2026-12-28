@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db } from './db.js';
+import { runAct } from './act.js';
 
 const EMPTY = { tasks: [], projects: [], shopping: [], inbox: [], settings: {}, recurring: [], rules: [], accounts: [], viewers: [], meals: [], needs: [], calendars: [], entries: [] };
 
@@ -43,22 +44,15 @@ export function useStore(enabled) {
       if (db.extras) sync(300);
     });
     const onFocus = () => { reload(); if (db.extras) sync(300); };
-    window.addEventListener('focus', onFocus);
+    // Coming back to the app, as after the Google sign-in in the browser.
+    const onShow = () => { if (document.visibilityState === 'visible') onFocus(); };
+    window.addEventListener('focus', onFocus); document.addEventListener('visibilitychange', onShow);
     // Refresh every 5 minutes so "today" and late stay right.
     const tick = setInterval(onFocus, 5 * 60 * 1000);
-    return () => { alive = false; off(); window.removeEventListener('focus', onFocus); clearInterval(tick); };
+    return () => { alive = false; off(); window.removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onShow); clearInterval(tick); };
   }, [enabled, load, reload, sync]);
 
-  // Runs one change, shows the reason if it fails, and refreshes what it touched.
-  const act = useCallback(async (fn, names, msg) => {
-    try {
-      const r = await fn();
-      reload(names);
-      if (db.extras && names?.some((n) => ['tasks', 'meals', 'entries'].includes(n))) sync();
-      if (msg) say(typeof msg === 'function' ? msg(r) : msg);
-      return r === undefined || r === null ? true : r;
-    } catch (e) { say(e.message, true); return false; }
-  }, [reload, say, sync]);
+  const act = useCallback((fn, names, msg) => runAct({ reload, say, sync, extras: db.extras }, fn, names, msg), [reload, say, sync]);
 
   return { ...data, loading, toast, setToast, say, reload, act, agenda, sync };
 }
