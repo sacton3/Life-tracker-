@@ -1,7 +1,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import { measureText } from './lib/textsize.js';
 import './styles.css';
+
+measureText();
+document.addEventListener('visibilitychange', measureText);
 
 createRoot(document.getElementById('root')).render(<App />);
 

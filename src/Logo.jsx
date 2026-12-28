@@ -103,7 +103,7 @@ export function Intro({ look, side, title, names, done }) {
       <div ref={ref} className={'stage ' + (look === 'bau' ? 'k ' : '') + (work ? 'dept' : '')} style={{ visibility: 'hidden' }} aria-hidden="true">
         {work && <b>{look === 'bau' ? null : <Tick />}</b>}
         {[...word].map((z, i) => (
-          <span className="c" key={i} style={kind === 'flip' && i === 6 ? { marginLeft: '-.05em' } : undefined}>
+          <span className="c" key={i} style={kind === 'flip' && i === 6 ? { marginLeft: 'calc(-.05*var(--u))' } : undefined}>
             <span className="z">{z}</span>{kind === 'flip' && <span className="a">{NAMES[i]}</span>}{!work && i === 1 && <b>{look === 'bau' ? null : <Tick />}</b>}
           </span>
         ))}
