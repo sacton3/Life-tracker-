@@ -1,7 +1,0 @@
-{
-  "appId": "io.github.sacton3.lifetracker.daybook",
-  "appName": "Life Tracker (new)",
-  "webDir": "www",
-  "server": { "url": "https://sacton3.github.io/Life-tracker-/daybook/", "cleartext": false },
-  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "disable" }
-}
