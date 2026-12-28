@@ -50,7 +50,7 @@ before(async () => {
   await db.exec(`update public.members set is_admin = (user_id = '${A}')`);
   snapshot = new Map((await root1(catalog)).map((r) => [r.k, r.v]));
   await db.exec(readFileSync(new URL('../supabase/migrations/20261228033949_daybook_additions.sql', import.meta.url), 'utf8'));
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261228041500_google_sign_in.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261228040810_google_sign_in.sql', import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${C}', 'c@test.invalid')`); // a coworker, added later
 });
 
