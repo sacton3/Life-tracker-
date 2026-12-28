@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { db } from '../lib/db.js';
+import { told } from '../lib/google.js';
 import { F } from '../ui.jsx';
 import { Logo } from '../Logo.jsx';
 
@@ -12,6 +13,7 @@ export default function SignIn({ look }) {
   const [busy, setBusy] = useState(false);
   // An expired or used sign-in link comes back with #error_description=...
   const [msg, setMsg] = useState(() => { const m = window.location.hash.match(/error_description=([^&]+)/); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) + '. Send a new sign-in email.' : ''; });
+  const [google] = useState(() => told(window.location.hash.split('/')[2]));
   const go = (fn) => async (e) => {
     e.preventDefault(); setMsg(''); setBusy(true);
     try { await fn(); } catch (x) {
@@ -23,6 +25,7 @@ export default function SignIn({ look }) {
   return (
     <div className="solo">
       <h1><Logo look={look} /></h1>
+      {google && <p className="hint" role="status">{google} You can go back to the app now.</p>}
       {!link ? (
         <form className="fm" onSubmit={go(() => db.signIn(email, pw))}>
           {mail}<F label="Password" wide><input type="password" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></F>

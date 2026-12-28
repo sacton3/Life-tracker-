@@ -140,4 +140,6 @@ export const db = {
   googleCalendars: () => soft(sb.rpc('google_calendars_get')),
   setGoogleCalendar: (k, gid) => run(sb.rpc('google_calendar_set', { k, gid })),
   sync: (days = 8) => fn('gcal-sync', { days }),
+  connectGoogle: () => fn('gcal-sync', { action: 'connect' }),
+  disconnectGoogle: () => fn('gcal-sync', { action: 'disconnect' }),
 };

@@ -98,10 +98,14 @@ L10 synopsis for a date range. Download PDF builds the file in the page (in the 
 
 ## Google Calendar
 
-The Edge Function `gcal-sync` reads and writes the calendars as a Google service
-account that they are shared with. It needs the account's JSON key in the
-secret `GOOGLE_SERVICE_ACCOUNT` (Supabase > Edge Functions > Secrets, never in
-this repo), and each calendar's ID in Settings > Google calendars.
+The admin signs in to Google once, with Connect Google in Settings, and the Edge
+Function `gcal-sync` reads and writes the calendars from then on. It needs the
+secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Supabase > Edge Functions
+> Secrets, never in this repo). It may see and change events on calendars that
+account owns, and make calendars of its own, and nothing else. The lasting
+sign-in is locked with the client secret and kept in the `private` schema, which
+the app can't read. Home tasks and Work are made on the first sign-in; the other
+calendars are linked by ID in Settings > Google calendars.
 
 ## Tests and the sample copy
 

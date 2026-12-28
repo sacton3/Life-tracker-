@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { db } from '../lib/db.js';
+import { told } from '../lib/google.js';
 import { sunTimes } from '../lib/sun.js';
 import { stamp } from '../lib/dates.js';
 import { Ck, F, Head, Ic, Seg, Shape } from '../ui.jsx';
@@ -7,7 +8,7 @@ import { Ck, F, Head, Ic, Seg, Shape } from '../ui.jsx';
 const LOOKS = [['day', 'Daybook'], ['dark', 'Dark'], ['bau', 'Bauhaus']];
 
 export default function Settings(ctx) {
-  const { store, prefs, setPrefs, isOwner, member, user, inHouse, playIntro, depts, setSide, side } = ctx;
+  const { id: arg, store, prefs, setPrefs, isOwner, member, user, inHouse, playIntro, depts, setSide, side } = ctx;
   const { sunset } = sunTimes();
   const [words, setWords] = useState('');
   useEffect(() => { setWords((store.settings.shopping_words || []).join(', ')); }, [store.settings.shopping_words]);
@@ -37,7 +38,7 @@ export default function Settings(ctx) {
         </div>
       </section>
 
-      {store.calendars.length > 0 && <Google store={store} admin={member.is_admin} />}
+      {store.calendars.length > 0 && <Google store={store} admin={member.is_admin} said={told(arg)} good={arg === 'google-ok'} />}
 
       <section className="sec"><h2>Room screen</h2>
         <div className="line"><Seg label="What the room screen shows" value={roomKey} onChange={(v) => store.act(() => db.saveSetting('room', { ...store.settings.room, spaces: v === 'both' ? ['home', 'work'] : [v] }), ['settings'])} options={[['home', 'Home'], ['work', 'Work'], ['both', 'Both']]} /><a className="bt" href="#/room">Open it</a></div>
@@ -62,11 +63,20 @@ export default function Settings(ctx) {
   );
 }
 
-function Google({ store, admin }) {
+function Google({ store, admin, said, good }) {
+  const [busy, setBusy] = useState(false);
+  const { state, ready } = store.agenda;
   const [ids, setIds] = useState(null);
   const [edit, setEdit] = useState(false);
   useEffect(() => { if (admin) db.googleCalendars().then((r) => setIds(Object.fromEntries(r.map((x) => [x.key, x.google_id || ''])))).catch(() => {}); }, [admin]);
-  const on = store.agenda.state === 'on';
+  const on = state === 'on';
+  // Google's own page opens for the sign-in. In the phone app it opens in the browser.
+  async function connect() {
+    setBusy(true);
+    const r = await store.act(() => db.connectGoogle(), null);
+    setBusy(false);
+    if (r?.url) window.location.assign(r.url);
+  }
   async function save() {
     const ok = await store.act(async () => { for (const [k, v] of Object.entries(ids)) await db.setGoogleCalendar(k, v); }, null, 'Saved.');
     if (ok) { setEdit(false); store.sync(100); }
@@ -79,9 +89,11 @@ function Google({ store, admin }) {
             : <span>{c.name}<small>{c.access === 'write' ? 'Read and write' : 'View only'}{ids && !ids[c.key] ? ', not linked yet' : ''}</small></span>}
         </div>
       ))}</div>
-      <p className="hint"><Ic n="cal" />{on ? 'In step with Google Calendar.' : 'Not connected yet. Things you put on a calendar are kept here and go across once it is.'}</p>
+      {said && <p className={good ? 'hint' : 'bad'} role="status">{good && <Ic n="cal" />}{said}</p>}
+      <p className="hint"><Ic n="cal" />{on ? 'In step with Google Calendar.' : state === 'lost' ? 'The Google sign-in has ended. Connect again, and everything kept here goes across.' : 'Not connected yet. Things you put on a calendar are kept here and go across once it is.'}</p>
+      {admin && !on && ready === false && <p className="hint">First add the two codes from Google in Supabase.</p>}
       {store.agenda.error && admin && on && <p className="bad">{store.agenda.error}</p>}
-      {admin && ids && <div className="btns">{edit ? <><button className="bt p" onClick={save}>Save</button><button className="bt" onClick={() => setEdit(false)}>Cancel</button></> : <button className="bt" onClick={() => setEdit(true)}>Link the calendars</button>}{on && <button className="bt" onClick={() => store.sync(0)}>Sync now</button>}</div>}
+      {admin && ids && <div className="btns">{!on && !edit && <button className="bt p" disabled={busy || !ready} onClick={connect}>{busy ? 'Opening Google…' : 'Connect Google'}</button>}{edit ? <><button className="bt p" onClick={save}>Save</button><button className="bt" onClick={() => setEdit(false)}>Cancel</button></> : <button className="bt" onClick={() => setEdit(true)}>Link the calendars</button>}{on && <><button className="bt" onClick={() => store.sync(0)}>Sync now</button><button className="bt" onClick={async () => { await store.act(() => db.disconnectGoogle(), null, 'Google is disconnected. What’s already on your calendars stays there.'); store.sync(0); }}>Disconnect</button></>}</div>}
     </section>
   );
 }

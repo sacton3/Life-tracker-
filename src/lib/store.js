@@ -27,7 +27,7 @@ export function useStore(enabled) {
     syncing.current = setTimeout(async () => {
       try {
         const r = await db.sync();
-        setAgenda({ events: r.events || [], state: r.state || 'on', error: r.error });
+        setAgenda({ events: r.events || [], state: r.state || 'on', ready: r.ready, error: r.error });
         if (r.changed) reload(['tasks', 'meals', 'entries']);
       } catch (e) { setAgenda((a) => ({ ...a, state: 'off', error: e.message })); }
     }, wait);

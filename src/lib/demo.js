@@ -255,5 +255,7 @@ export const db = {
   users: ({ action }) => (action === 'list' ? wait({ users: D.accounts.map((a) => ({ id: a.account_id, email: a.email, confirmed: true, is_admin: a.is_me, is_me: a.is_me, last_sign_in_at: nowIso() })) }) : Promise.reject(new Error("This is a sample, so users can't be added or removed here."))),
   googleCalendars: () => wait(clone(D.google)),
   setGoogleCalendar: (k, gid) => { Object.assign(D.google.find((g) => g.key === k), { google_id: gid }); return wait(null); },
-  sync: () => wait({ state: 'off', events: [{ key: 'family', title: 'Dentist, Riley', date: T, time: '15:30' }, { key: 'family', title: 'Grandparents visit', date: on(3), time: null }] }),
+  connectGoogle: () => Promise.reject(new Error('This is only a sample, so there’s nothing to connect.')),
+  disconnectGoogle: () => wait(null),
+  sync: () => wait({ state: 'off', ready: true, events: [{ key: 'family', title: 'Dentist, Riley', date: T, time: '15:30' }, { key: 'family', title: 'Grandparents visit', date: on(3), time: null }] }),
 };

@@ -42,7 +42,7 @@ before(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   `);
-  for (const f of readdirSync(root).sort().filter((x) => !x.includes('daybook'))) {
+  for (const f of readdirSync(root).sort().filter((x) => !/daybook|google/.test(x))) {
     if (f.includes('per_account')) await db.exec(`insert into auth.users values ('${A}', 'a@test.invalid'); insert into public.members (user_id, role) values ('${A}', 'owner') on conflict do nothing;`);
     try { await db.exec(readFileSync(new URL(f, root), 'utf8')); } catch (e) { throw new Error(f + ': ' + e.message); }
   }
@@ -50,6 +50,7 @@ before(async () => {
   await db.exec(`update public.members set is_admin = (user_id = '${A}')`);
   snapshot = new Map((await root1(catalog)).map((r) => [r.k, r.v]));
   await db.exec(readFileSync(new URL('../supabase/migrations/20261228033949_daybook_additions.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261228041500_google_sign_in.sql', import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${C}', 'c@test.invalid')`); // a coworker, added later
 });
 
@@ -163,6 +164,28 @@ test('Google setup is for the admin and the server only', async () => {
   assert.equal((await as(A, `select * from google_calendars_get()`)).length, 4);
   assert.equal((await as(B, `select * from google_calendars_get()`)).length, 0);
   await assert.rejects(as(A, `select gcal_state()`), /permission denied/);
+});
+
+test('nobody but the server can reach the Google sign-in', async () => {
+  for (const who of [A, B]) {
+    for (const q of [`gcal_token()`, `gcal_token_save('x')`, `gcal_link('home', 'x')`, `gcal_sign_in_start('x')`, `gcal_sign_in_use('x')`])
+      await assert.rejects(as(who, `select ${q}`), /permission denied/);
+    await assert.rejects(as(who, `select token from private.google_sign_in`), /permission denied/);
+  }
+  const server = (q, p) => db.transaction(async (tx) => { await tx.exec('set local role service_role'); return (await tx.query(q, p)).rows; });
+  await server(`select gcal_sign_in_start('h1')`);
+  assert.equal((await server(`select gcal_sign_in_use('other') v`))[0].v, false);
+  assert.equal((await server(`select gcal_sign_in_use('h1') v`))[0].v, true);
+  assert.equal((await server(`select gcal_sign_in_use('h1') v`))[0].v, false, 'works once');
+  await server(`select gcal_sign_in_start('h2')`);
+  await db.exec(`update private.google_sign_in set state_until = now() - interval '1 second'`);
+  assert.equal((await server(`select gcal_sign_in_use('h2') v`))[0].v, false, 'runs out');
+  await server(`select gcal_save('work', 'pos', 'old error')`);
+  await server(`select gcal_token_save('locked')`);
+  assert.equal((await server(`select gcal_token() v`))[0].v, 'locked');
+  assert.equal((await root1(`select count(*)::int n from private.google_calendars where sync_token is not null or error is not null`))[0].n, 0);
+  await server(`select gcal_token_save(null)`);
+  assert.equal((await server(`select gcal_token() v`))[0].v, null);
 });
 
 test('undo takes it all out and leaves the rest', async () => {
