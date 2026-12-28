@@ -1,75 +1,63 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase.js';
-import { SpaceSwitch } from '../App.jsx';
-import { bySpace } from './TaskRow.jsx';
-import HideDone, { useHideDone } from './HideDone.jsx';
+import { db } from '../lib/db.js';
+import { DAYS, dow, shortDate, today } from '../lib/dates.js';
+import { Ck, Head, Ic } from '../ui.jsx';
+import { accountName } from './TaskRow.jsx';
+import { HideDone, useHideDone } from './Lists.jsx';
 
-// Items come from tasks that start with buy/get/order… or are added here.
-// Ticking an item marks its task done; bought items stay visible until midnight.
+// One list: things added by hand, things from tasks, and whatever the coming meals still need.
+export function shoppingRows({ store, side, inHouse, member }) {
+  const t = today(), week = (d) => d <= new Date(new Date(t + 'T12:00:00Z').getTime() + 6 * 864e5).toISOString().slice(0, 10);
+  const items = store.shopping.filter((s) => side === 'all' || (side === 'home' ? s.space === 'home' : s.space === 'work'))
+    .map((s) => ({ k: 's' + s.id, s, item: s.item + (s.qty ? ` × ${s.qty}` : ''), got: s.bought, group: s.store || 'Anywhere',
+      from: s.task_id ? `from ${s.space === 'work' ? s.task_id : 'a task'}` : s.account_id !== member.account_id ? `added by ${accountName(store, s.account_id)}` : '' }));
+  const needs = side === 'home' || side === 'all' ? store.meals.filter((m) => inHouse && m.date >= t && m.name).flatMap((m) => store.needs.filter((n) => n.meal_id === m.id)
+    .filter((n) => !n.have || (n.have_at && today(new Date(n.have_at)) === t))
+    .map((n) => ({ k: 'n' + n.id, n, item: n.item, got: n.have, group: 'For meals', date: m.date, from: `${week(m.date) ? DAYS[dow(m.date)] : shortDate(m.date)} ${m.meal}` }))) : [];
+  return [...items, ...needs.sort((a, b) => a.date.localeCompare(b.date))];
+}
+
 export default function Shopping(ctx) {
-  const { store, prefs, setPrefs, isOwner } = ctx;
+  const { store, side, isOwner, user } = ctx;
   const [item, setItem] = useState('');
   const [where, setWhere] = useState('');
-  const [hideDone, toggleHideDone] = useHideDone(store);
-  const all = bySpace(store.shopping, prefs.space);
-  const rows = hideDone ? all.filter((s) => !s.bought) : all;
-
-  async function add(e) {
-    e.preventDefault();
-    if (!item.trim()) return;
-    const { error } = await supabase.from('shopping_items').insert({
-      item: item.trim(), store: where.trim() || null, space: prefs.space === 'work' ? 'work' : 'home', added_by: ctx.user.email,
-    });
-    if (error) store.setError(error.message); else { setItem(''); }
-  }
-
-  async function toggle(s) {
-    if (!isOwner) return;
-    const { error } = await supabase.from('shopping_items').update({ bought: !s.bought }).eq('id', s.id);
-    if (error) store.setError(error.message);
-  }
-
-  async function remove(s) {
-    const { error } = await supabase.from('shopping_items').delete().eq('id', s.id);
-    if (error) store.setError(error.message);
-  }
-
+  const [hide, toggle] = useHideDone(store);
+  const all = shoppingRows(ctx), rows = hide ? all.filter((r) => !r.got) : all;
+  const left = all.filter((r) => !r.got).length;
   const groups = {};
-  for (const s of rows) (groups[s.store || 'Anywhere'] ||= []).push(s);
-  const left = all.filter((s) => !s.bought).length;
+  for (const r of rows) (groups[r.group] ||= []).push(r);
+  const order = Object.keys(groups).sort((a, b) => Number(a === 'For meals') - Number(b === 'For meals') || Number(b === 'Anywhere') - Number(a === 'Anywhere') || a.localeCompare(b));
+  const stores = [...new Set(store.shopping.map((s) => s.store).filter(Boolean))];
+
+  async function add() {
+    if (!item.trim()) return;
+    if (await store.act(() => db.addShopping(item.trim(), where.trim(), side === 'home' || side === 'all' ? 'home' : 'work', user.email), ['shopping'])) setItem('');
+  }
+  const tick = (r, v) => (r.n ? store.act(() => db.tickNeed(r.n, v), ['needs']) : store.act(() => db.tickShopping(r.s, v), ['shopping', 'tasks']));
 
   return (
     <>
-      <div className="row"><div className="grow"><h1>Shopping</h1></div><SpaceSwitch prefs={prefs} setPrefs={setPrefs} /></div>
-      <div className="row" style={{ marginBottom: 14 }}><p className="sub grow" style={{ margin: 0 }}>{left} to buy</p><HideDone on={hideDone} toggle={toggleHideDone} /></div>
+      <Head title="Shopping" sub={left ? `${left} to buy` : 'Nothing to buy'}><HideDone on={hide} toggle={toggle} /></Head>
       {isOwner && (
-        <form className="row" style={{ marginBottom: 14 }} onSubmit={add}>
-          <input type="text" placeholder="Add an item" value={item} onChange={(e) => setItem(e.target.value)} style={{ flex: 2, minWidth: 160 }} />
-          <input type="text" placeholder="Store (optional)" value={where} onChange={(e) => setWhere(e.target.value)} style={{ flex: 1, minWidth: 120 }} />
-          <button className="btn primary">Add</button>
+        <form className="tools" onSubmit={(e) => { e.preventDefault(); add(); }}>
+          <input type="text" aria-label="Item" placeholder="Add an item" value={item} onChange={(e) => setItem(e.target.value)} />
+          <input type="text" aria-label="Store" className="nar" list="stores" placeholder="Store, if it matters" value={where} onChange={(e) => setWhere(e.target.value)} />
+          <datalist id="stores">{stores.map((s) => <option key={s} value={s} />)}</datalist>
+          <button className="bt p">Add</button>
         </form>
       )}
-      <div className="stack">
-        {Object.entries(groups).map(([g, items]) => (
-          <div key={g} className="block">
-            <h2 style={{ marginTop: 0 }}>{g}</h2>
-            {items.map((s) => (
-              <div key={s.id} className={'task' + (s.bought ? ' isdone' : '')} style={{ padding: '8px 0' }}>
-                <button className={'check' + (s.bought ? ' on' : '')} onClick={() => toggle(s)} aria-label={s.bought ? 'Not bought' : 'Bought'}>{s.bought ? '✓' : ''}</button>
-                <div className="grow">
-                  <div className="title">{s.item}{s.qty ? ` × ${s.qty}` : ''}</div>
-                  <div className="meta">
-                    <span className={'chip ' + s.space}>{s.space === 'work' ? 'Work' : 'Home'}</span>
-                    {s.task_id && <span>from {s.task_id}{s.task_title ? ': ' + s.task_title : ''}</span>}
-                  </div>
-                </div>
-                {isOwner && !s.task_id && <button className="btn small ghost" onClick={() => remove(s)} aria-label="Remove">✕</button>}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-      {!store.loading && rows.length === 0 && <div className="block empty">{all.length ? 'Everything is bought.' : 'The list is empty.'}</div>}
+      {order.map((g) => (
+        <section key={g} className="sec"><h2>{g} <em>{groups[g].filter((r) => !r.got).length}</em></h2>
+          <div className="ls">{groups[g].map((r) => (
+            <div key={r.k} className={'tk' + (r.got ? ' done' : '')}>
+              <Ck on={r.got} disabled={!isOwner} label={`Bought ${r.item}`} onClick={(v) => tick(r, v)} />
+              <div className="tkb"><span className="tt">{r.item}</span>{(r.from || side === 'all') && <span className="mt">{side === 'all' && r.s && <span>{r.s.space === 'work' ? 'Work' : 'Home'}</span>}{r.from && <span>{r.n && <Ic n="fork" />}{r.from}</span>}</span>}</div>
+              {isOwner && r.s && !r.s.task_id && <button type="button" className="ib" aria-label={`Remove ${r.item}`} onClick={() => store.act(() => db.removeShopping(r.s), ['shopping'])}><Ic n="x" /></button>}
+            </div>
+          ))}</div>
+        </section>
+      ))}
+      {!store.loading && !rows.length && <p className="empty">{all.length ? 'Everything is bought.' : 'The list is empty. Tasks that start with buy, get or order land here too.'}</p>}
     </>
   );
 }

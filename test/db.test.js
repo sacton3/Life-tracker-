@@ -1,4 +1,4 @@
-// Runs the current app's own migrations and then additions.sql in a throwaway
+// Runs the earlier migrations and then the daybook one in a throwaway
 // Postgres (PGlite), and checks the new parts as two different people.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
-const root = new URL('../../supabase/migrations/', import.meta.url);
+const root = new URL('../supabase/migrations/', import.meta.url);
 const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b', C = '00000000-0000-0000-0000-00000000000c';
 let db, snapshot;
 
@@ -42,18 +42,18 @@ before(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   `);
-  for (const f of readdirSync(root).sort()) {
+  for (const f of readdirSync(root).sort().filter((x) => !x.includes('daybook'))) {
     if (f.includes('per_account')) await db.exec(`insert into auth.users values ('${A}', 'a@test.invalid'); insert into public.members (user_id, role) values ('${A}', 'owner') on conflict do nothing;`);
     try { await db.exec(readFileSync(new URL(f, root), 'utf8')); } catch (e) { throw new Error(f + ': ' + e.message); }
   }
   await db.exec(`insert into auth.users values ('${B}', 'b@test.invalid')`);
   await db.exec(`update public.members set is_admin = (user_id = '${A}')`);
   snapshot = new Map((await root1(catalog)).map((r) => [r.k, r.v]));
-  await db.exec(readFileSync(new URL('../supabase/additions.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261228033949_daybook_additions.sql', import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${C}', 'c@test.invalid')`); // a coworker, added later
 });
 
-test('nothing the current app has was changed', async () => {
+test('nothing that was there before was changed', async () => {
   const now = new Map((await root1(catalog)).map((r) => [r.k, r.v]));
   for (const [k, v] of snapshot) assert.equal(now.get(k), v, k);
 });
@@ -167,7 +167,7 @@ test('Google setup is for the admin and the server only', async () => {
 
 test('undo takes it all out and leaves the rest', async () => {
   const before = await root1(`select count(*)::int n from tasks`);
-  await db.exec(readFileSync(new URL('../supabase/additions-undo.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/daybook-undo.sql', import.meta.url), 'utf8'));
   const now = new Map((await root1(catalog)).map((r) => [r.k, r.v]));
   assert.deepEqual([...now.keys()].sort(), [...snapshot.keys()].sort());
   assert.deepEqual(await root1(`select count(*)::int n from tasks`), before);

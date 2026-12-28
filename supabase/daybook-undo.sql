@@ -1,4 +1,4 @@
--- Takes out everything additions.sql put in. Tasks, projects, shopping and
+-- Takes out everything the daybook_additions migration put in. Tasks, projects, shopping and
 -- sharing are not touched. Planned meals and calendar links are deleted.
 drop table if exists public.calendar_items, public.meal_needs, public.meals, public.repeat_rules cascade;
 drop table if exists private.google_calendars cascade;

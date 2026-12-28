@@ -1,8 +1,7 @@
--- Life Tracker, new version: everything it adds to the database.
+-- What the Daybook version adds to the database: people, meals, calendars and repeats.
 --
 -- Additive only. No existing table, column, rule, trigger or function is
--- changed, so the current app keeps working exactly as before. Everything here
--- can be taken out again with additions-undo.sql.
+-- changed. ../daybook-undo.sql takes it all out, planned meals included.
 
 -- ---------------------------------------------------------------- the house
 -- Accounts that share the meal planner and the home shopping list.

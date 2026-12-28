@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { supabase } from '../lib/supabase.js';
+import { db } from '../lib/db.js';
 import { today, addDays, shortDate, longToday, stamp } from '../lib/dates.js';
-import Logo from './Logo.jsx';
+import { isFramed } from '../lib/prefs.js';
+import { Head as PageHead, Seg, Tick } from '../ui.jsx';
 import { makeReportPdf, savePdf, nativeShareAvailable } from '../lib/pdf.js';
 
 // Three printable reports built from live data for the signed-in account.
@@ -13,8 +14,8 @@ const PAGE_H = 10.2 * 96;
 const isNativeApp = () => /\bwv\b/.test(navigator.userAgent) || Boolean(window.Capacitor?.isNativePlatform?.());
 
 export default function Reports({ store, member }) {
-  const [kind, setKind] = useState(() => localStorage.getItem('lt-report') || 'morning');
-  const pick = (k) => { setKind(k); localStorage.setItem('lt-report', k); };
+  const [kind, setKind] = useState(() => { try { return localStorage.getItem('lt-report') || 'morning'; } catch { return 'morning'; } });
+  const pick = (k) => { setKind(k); try { localStorage.setItem('lt-report', k); } catch { /* private window */ } };
   const [busy, setBusy] = useState(false);
   async function exportPdf() {
     const sheet = document.querySelector('[data-report-sheet]');
@@ -25,37 +26,29 @@ export default function Reports({ store, member }) {
       const name = { morning: 'Morning report', status: 'Task status', l10: 'L10 synopsis' }[kind];
       await savePdf(pdf, `${name} ${new Date().toLocaleDateString('en-CA')}.pdf`);
     } catch (e) {
-      store.setError('Could not make the PDF: ' + (e?.message || e));
+      store.say('Could not make the PDF: ' + (e?.message || e), true);
     } finally {
       setBusy(false);
     }
   }
   const [updates, setUpdates] = useState([]);
   useEffect(() => {
-    supabase.from('project_updates').select('id, project_id, status, body, author, created_at')
-      .order('created_at', { ascending: false }).then(({ data }) => setUpdates(data || []));
+    db.updates().then(setUpdates).catch(() => {});
   }, []);
 
   return (
     <>
-      <div className="row no-print">
-        <h1 className="grow">Reports</h1>
-        <button className="btn primary" disabled={busy || store.loading} onClick={exportPdf}>
-          {busy ? 'Making PDF…' : nativeShareAvailable() ? 'Save / share PDF' : 'Download PDF'}
-        </button>
-        {!isNativeApp() && <button className="btn" onClick={() => window.print()}>Print</button>}
-      </div>
-      <div className="row no-print" style={{ margin: '6px 0 14px' }}>
-        <div className="seg" role="group" aria-label="Which report">
-          {[['morning', 'Morning'], ['status', 'Task status'], ['l10', 'L10 synopsis']].map(([k, l]) => (
-            <button key={k} className={kind === k ? 'on' : ''} onClick={() => pick(k)}>{l}</button>
-          ))}
-        </div>
+      <div className="no-print">
+        <PageHead title="Reports" sub={isFramed ? 'Saving and printing work in the app itself, not in this sample' : "Built from what's in the app right now"}>{!isFramed && <>
+          <button className="bt p" disabled={busy || store.loading} onClick={exportPdf}>{busy ? 'Making the PDF…' : nativeShareAvailable() ? 'Save or share PDF' : 'Download PDF'}</button>
+          {!isNativeApp() && <button className="bt" onClick={() => window.print()}>Print</button>}
+        </>}</PageHead>
+        <div style={{ marginBottom: 16 }}><Seg label="Which report" value={kind} onChange={pick} options={[['morning', 'Morning'], ['status', 'Task status'], ['l10', 'L10 synopsis']]} /></div>
       </div>
       {isNativeApp() && !nativeShareAvailable() && (
-        <p className="sub no-print">This version of the Android app can't save files. Install the newest app from the Releases page, or open this page in Chrome.</p>
+        <p className="hint no-print">This version of the Android app can't save files. Install the newest app from the Releases page, or open this page in Chrome.</p>
       )}
-      {store.loading ? <p className="sub">Loading…</p> : (
+      {store.loading ? <p className="empty">Loading…</p> : (
         <Paper fit={kind === 'morning'} watch={kind + store.tasks.length + store.projects.length}>
           {kind === 'morning' && <Morning store={store} />}
           {kind === 'status' && <Status store={store} showDept={member.is_admin} />}
@@ -104,7 +97,7 @@ function Paper({ children, fit, watch }) {
 function Head({ title, line }) {
   return (
     <div className="r-head">
-      <Logo size={30} />
+      <span className="r-tile"><Tick /></span>
       <div className="grow"><div className="r-title">{title}</div>{line && <div className="r-line">{line}</div>}</div>
       <div className="r-date">{longToday()}</div>
     </div>
@@ -116,7 +109,7 @@ function TaskLine({ t, projects, showDue = true, showOwner = false, indent = 0 }
   return (
     <div className="r-task" style={indent ? { paddingLeft: indent * 14 } : undefined}>
       <span className="r-id">{t.id}</span>
-      <span className="grow">{t.title}{p ? <span className="r-muted"> · {p.name}</span> : null}{showOwner && t.owner ? <span className="r-muted"> · {t.owner}</span> : null}</span>
+      <span className="grow">{t.title}{p ? <span className="r-muted">, {p.name}</span> : null}{showOwner && t.owner ? <span className="r-muted">, {t.owner}</span> : null}</span>
       {t.status !== 'To Do' && <span className={'r-st ' + cls(t.status)}>{t.status}</span>}
       {showDue && t.due_date && <span className="r-due">{shortDate(t.due_date)}</span>}
     </div>
@@ -273,9 +266,9 @@ export function L10({ store, updates }) {
 
   return (
     <>
-      <div className="row no-print" style={{ marginBottom: 10, fontSize: 14 }}>
-        <span>From</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 'auto' }} />
-        <span>to</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 'auto' }} />
+      <div className="r-range no-print">
+        <span>From</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <span>to</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
       </div>
       <Head title="Development L10 synopsis" line={`${fullDate(from)} to ${fullDate(to)}`} />
       <div className="r-stats">

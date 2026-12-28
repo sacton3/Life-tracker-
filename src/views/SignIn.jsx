@@ -1,78 +1,45 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase.js';
-import Logo from './Logo.jsx';
+import { db } from '../lib/db.js';
+import { F } from '../ui.jsx';
+import { Logo } from '../Logo.jsx';
 
-// Sign-in: email + password, or an emailed sign-in link (and code, if the email template includes one).
-export default function SignIn() {
+export default function SignIn({ look }) {
   const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [mode, setMode] = useState(() => localStorage.getItem('lt-signin-mode') || 'password');
-  const [pw, setPw] = useState('');
+  const [link, setLink] = useState(false);
   const [busy, setBusy] = useState(false);
-  const pick = (m) => { setMode(m); setMsg(''); localStorage.setItem('lt-signin-mode', m); };
-  // An expired or already-used sign-in link comes back with #error_description=...
-  const [msg, setMsg] = useState(() => {
-    const m = window.location.hash.match(/error_description=([^&]+)/);
-    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) + '. Send a new sign-in email.' : '';
-  });
-
-  async function send(e) {
-    e.preventDefault();
-    setMsg('');
-    const { error } = await supabase.auth.signInWithOtp({
-      email, options: { emailRedirectTo: window.location.origin + window.location.pathname },
-    });
-    if (error) setMsg(error.message); else setSent(true);
-  }
-
-  async function withPassword(e) {
-    e.preventDefault();
-    setMsg(''); setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
+  // An expired or used sign-in link comes back with #error_description=...
+  const [msg, setMsg] = useState(() => { const m = window.location.hash.match(/error_description=([^&]+)/); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) + '. Send a new sign-in email.' : ''; });
+  const go = (fn) => async (e) => {
+    e.preventDefault(); setMsg(''); setBusy(true);
+    try { await fn(); } catch (x) {
+      setMsg(x.message === 'Invalid login credentials' ? 'That email and password don’t match. If you’ve never set a password, use the email link.' : x.message);
+    }
     setBusy(false);
-    if (error) setMsg(error.message === 'Invalid login credentials'
-      ? "That email and password don't match. If you haven't set a password yet, use the email link once, then set one in Settings."
-      : error.message);
-  }
-
-  async function verify(e) {
-    e.preventDefault();
-    const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
-    if (error) setMsg(error.message);
-  }
-
+  };
+  const mail = <F label="Email" wide><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></F>;
   return (
-    <div className="main" style={{ maxWidth: 460, paddingTop: '12vh' }}>
-      <h1 className="row" style={{ gap: 12 }}><Logo size={44} /> Life Tracker</h1>
-      <p className="sub">Work and home in one place.</p>
-      <div className="block stack">
-        {mode === 'password' ? (
-          <form key="pw" className="stack" onSubmit={withPassword}>
-            <div className="field"><label htmlFor="em">Email</label>
-              <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
-            <div className="field"><label htmlFor="pw">Password</label>
-              <input id="pw" type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></div>
-            <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-            <button type="button" className="btn ghost" onClick={() => pick('link')}>Email me a sign-in link instead</button>
-          </form>
-        ) : !sent ? (
-          <form key="link" className="stack" onSubmit={send}>
-            <div className="field"><label htmlFor="em">Email</label>
-              <input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
-            <button className="btn primary">Send sign-in email</button>
-            <button type="button" className="btn ghost" onClick={() => pick('password')}>Sign in with a password instead</button>
-          </form>
-        ) : (
-          <form key="code" className="stack" onSubmit={verify}>
-            <p>Check <b>{email}</b> and tap the link in the email on this device. If the email shows a 6-digit code, you can type it here instead.</p>
-            <div className="field"><label htmlFor="code">Code</label>
-              <input id="code" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" /></div>
-            <div className="row"><button className="btn primary">Sign in</button><button type="button" className="btn ghost" onClick={() => setSent(false)}>Use another email</button></div>
-          </form>
-        )}
-        {msg && <p className="chip late">{msg}</p>}
-      </div>
+    <div className="solo">
+      <h1><Logo look={look} /></h1>
+      {!link ? (
+        <form className="fm" onSubmit={go(() => db.signIn(email, pw))}>
+          {mail}<F label="Password" wide><input type="password" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></F>
+          <div className="w btns"><button className="bt p" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button><button type="button" className="tx" onClick={() => { setLink(true); setMsg(''); }}>Email me a sign-in link instead</button></div>
+        </form>
+      ) : !sent ? (
+        <form className="fm" onSubmit={go(async () => { await db.sendLink(email); setSent(true); })}>
+          {mail}<div className="w btns"><button className="bt p" disabled={busy}>Send sign-in email</button><button type="button" className="tx" onClick={() => { setLink(false); setMsg(''); }}>Use a password instead</button></div>
+        </form>
+      ) : (
+        <form className="fm" onSubmit={go(() => db.verify(email, code.trim()))}>
+          <p className="w">Check <b>{email}</b> and tap the link on this device. If the email shows a code, you can type it here.</p>
+          <F label="Code" wide><input type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></F>
+          <div className="w btns"><button className="bt p" disabled={busy}>Sign in</button><button type="button" className="tx" onClick={() => setSent(false)}>Use another email</button></div>
+        </form>
+      )}
+      {msg && <p className="bad" role="alert">{msg}</p>}
     </div>
   );
 }

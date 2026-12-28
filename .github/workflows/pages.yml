@@ -25,20 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # The new version (daybook/) goes in its own folder beside the current app.
-      # The current app is built first and must come out of this step unchanged;
-      # if the new version fails to build, the current app still goes out.
-      - name: Add the new version at /daybook/
-        run: |
-          before=$(find dist -type f -exec sha256sum {} + | sort | sha256sum)
-          if (cd daybook && npm ci --no-audit --no-fund \
-                && npx vite build --outDir ../next/daybook --emptyOutDir \
-                && VITE_DEMO=1 npx vite build --outDir ../next/daybook/demo --emptyOutDir); then
-            test "$before" = "$(find dist -type f -exec sha256sum {} + | sort | sha256sum)"
-            test ! -e dist/daybook && mv next/daybook dist/daybook
-          else
-            echo "::warning::The new version didn't build, so only the current app was published."
-          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

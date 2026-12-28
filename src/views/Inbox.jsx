@@ -1,55 +1,24 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase.js';
-import { saveTask } from '../lib/store.js';
+import { db } from '../lib/db.js';
 import { stamp } from '../lib/dates.js';
+import { Head } from '../ui.jsx';
 
-// Quick notes waiting to be sorted into tasks.
-export default function Inbox({ store, isOwner }) {
+export default function Inbox({ store, isOwner, depts }) {
   const [text, setText] = useState('');
-
-  async function add(e) {
-    e.preventDefault();
-    if (!text.trim()) return;
-    const { error } = await supabase.from('inbox').insert({ body: text.trim() });
-    if (error) store.setError(error.message); else setText('');
-  }
-  async function done(n) {
-    const { error } = await supabase.from('inbox').update({ done: true }).eq('id', n.id);
-    if (error) store.setError(error.message);
-  }
-  async function toTask(n, space) {
-    const { error } = await saveTask({ title: n.body, space });
-    if (error) { store.setError(error.message); return; }
-    done(n);
-  }
-
+  async function add() { if (text.trim() && await store.act(() => db.addInbox(text.trim()), ['inbox'])) setText(''); }
+  const clear = (n) => store.act(() => db.clearInbox(n), ['inbox']);
+  const sort = (n, space, department = null) => store.act(async () => { await db.saveTask({ title: n.body, space, department, status: 'To Do' }); await db.clearInbox(n); }, ['inbox', 'tasks', 'shopping'], `Added to ${department || (space === 'home' ? 'Home' : 'Work')}.`);
   return (
     <>
-      <h1>Inbox</h1>
-      <p className="sub">{store.inbox.length} to sort</p>
-      {isOwner && (
-        <form className="row" style={{ marginBottom: 14 }} onSubmit={add}>
-          <input type="text" placeholder="Jot something down" value={text} onChange={(e) => setText(e.target.value)} style={{ flex: 1 }} />
-          <button className="btn primary">Save</button>
-        </form>
-      )}
-      <div className="stack">
+      <Head title="Inbox" sub={store.inbox.length ? `${store.inbox.length} to sort` : 'Nothing to sort'} />
+      {isOwner && <form className="tools" onSubmit={(e) => { e.preventDefault(); add(); }}><input type="text" aria-label="Jot something down" placeholder="Jot something down" value={text} onChange={(e) => setText(e.target.value)} /><button className="bt p">Save</button></form>}
+      <div className="ls">
         {store.inbox.map((n) => (
-          <div key={n.id} className="block stack">
-            <div>{n.body}</div>
-            <div className="row">
-              <span className="sub" style={{ margin: 0 }}>{stamp(n.created_at)}</span>
-              <div className="grow" />
-              {isOwner && <>
-                <button className="btn small" onClick={() => toTask(n, 'work')}>Work task</button>
-                <button className="btn small" onClick={() => toTask(n, 'home')}>Home task</button>
-                <button className="btn small ghost" onClick={() => done(n)}>Clear</button>
-              </>}
-            </div>
+          <div key={n.id} className="opt ib-row"><span>{n.body}<small>{stamp(n.created_at)}</small></span>
+            {isOwner && <span className="btns">{depts ? <><button className="bt" onClick={() => sort(n, 'work', 'RMA')}>RMA</button><button className="bt" onClick={() => sort(n, 'work', 'R&D')}>R&amp;D</button></> : <button className="bt" onClick={() => sort(n, 'work')}>Work</button>}<button className="bt" onClick={() => sort(n, 'home')}>Home</button><button className="tx" onClick={() => clear(n)}>Clear</button></span>}
           </div>
         ))}
       </div>
-      {!store.loading && store.inbox.length === 0 && <div className="block empty">Inbox is clear.</div>}
     </>
   );
 }

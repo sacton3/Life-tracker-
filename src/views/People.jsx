@@ -29,7 +29,7 @@ export default function People(ctx) {
           const late = p.open.filter((t) => dueState(t) === 'late').length;
           return (
             <button type="button" key={p.name} className="opt pe" onClick={() => setOpen(p)}>
-              <Av p={p} /><span><b>{p.name}</b><small>{[p.me ? 'You' : p.group, p.account ? 'has an account' : 'name only'].filter(Boolean).join(', ')}</small></span>
+              <Av p={p} /><span><b>{p.name}</b><small>{[p.me ? 'You' : p.group, p.account ? 'has an account' : 'name only'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}</small></span>
               <span className="r"><b>{p.open.length}</b> open{late > 0 && <small className="late">{late} late</small>}</span>
             </button>
           );

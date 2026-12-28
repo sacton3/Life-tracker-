@@ -4,21 +4,19 @@ One app for Sam's work (R&D / RMA) and home tasks. It runs in any browser and
 installs on a phone like an app. The data lives in Supabase and updates live on
 every screen.
 
-## What's in phase 1
+## What's in it
 
-- **Today**: late, due today, in progress and the next 7 days, with counts and the note for today.
-- **Lists**: filters (status, project, RMA / R&D, owner), full-text search, list or board view.
-- **Task editor**: every field, plus the change history (who changed what, and when).
-- **Projects**: progress, automatic status (On Task, Off Task, Not Started, Complete, or a manual override), tasks and dated updates.
-- **Work / Home switch** on every screen (All, Work, Home).
-- **Shopping list**: a task that starts with buy, get, pick up, order or grab adds the item. Ticking the item marks the task done, and the other way round.
-- **Repeating tasks**: finishing a task linked to a repeat creates the next one.
-- **Inbox** for quick notes, and a **+** button to add a task fast.
-- **Room screen** at `#/room`: big clock, today's home tasks, shopping list and the note for today.
-- **Themes**: Mint, Night (dark), Bubblegum and Lime Grape, chosen per device, with an option to switch to Night after sunset.
-
-Not in phase 1 yet: moving the data in from the two Google Sheets, the three
-reports, the morning email, photos and voice notes, and mind maps.
+- **RMA, R&D, Home and All** at the top of every page. The work screens carry the department's name.
+- **Today**: late, due today, in progress and the next 7 days, today's meals, the calendar and the note for today.
+- **Lists**: by status, project and person, with search and a board.
+- **People**: tasks can go to anyone by name, with or without an account.
+- **Can see this task**: a check mark for each account. Ticking it shares the task; it never puts it on a calendar.
+- **Repeats**: every day, week (chosen weekdays), month or year, with an end date.
+- **Meals**: breakfast and dinner, Sunday to Saturday, with notes, what's missing and a prep step that becomes a home task.
+- **Shopping**: one list for the house, fed by meals and by tasks that start with buy, get or order.
+- **Add to calendar**: puts a task on Work, Home tasks or Dinners. See Google Calendar below.
+- **Projects, Inbox, Reports (PDF), Room screen**.
+- **Looks**: Daybook, Dark and Bauhaus, chosen per device for work and for home.
 
 ## Run it locally
 
@@ -29,7 +27,7 @@ npm run dev
 
 `npm run build` puts the finished site in `dist/`.
 
-The Supabase address and publishable key are built in (see `src/lib/supabase.js`).
+The Supabase address and publishable key are built in (see `src/lib/live.js`).
 The publishable key is meant to be public. Row-level security in the database
 decides what each account can see.
 
@@ -97,6 +95,24 @@ L10 synopsis for a date range. Download PDF builds the file in the page (in the 
   password (this also works inside the Android app).
 - **Email link:** "Email me a sign-in link instead" on the sign-in screen. Supabase's
   built-in email is rate limited, so it can refuse if asked several times in a row.
+
+## Google Calendar
+
+The Edge Function `gcal-sync` reads and writes the calendars as a Google service
+account that they are shared with. It needs the account's JSON key in the
+secret `GOOGLE_SERVICE_ACCOUNT` (Supabase > Edge Functions > Secrets, never in
+this repo), and each calendar's ID in Settings > Google calendars.
+
+## Tests and the sample copy
+
+`npm test` runs every migration in a throwaway Postgres and checks sharing,
+repeats, meals and the calendar rules. `VITE_DEMO=1 npm run build` builds a copy
+with made-up tasks and no database.
+
+## The version before this one
+
+It is kept at the tag `old-app`. It uses the same tables, so it can be put back
+without touching any task.
 
 ## Android app
 
