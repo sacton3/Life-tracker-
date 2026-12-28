@@ -111,7 +111,7 @@ with made-up tasks and no database.
 
 ## The version before this one
 
-It is kept at the tag `old-app`. It uses the same tables, so it can be put back
+It is kept on the branch `old-app`. It uses the same tables, so it can be put back
 without touching any task.
 
 ## Android app
