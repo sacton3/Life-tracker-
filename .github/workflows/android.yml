@@ -34,14 +34,17 @@ jobs:
       - name: Screen insets (status bar, cutout, keyboard)
         run: cp native/MainActivity.java android/app/src/main/java/io/github/sacton3/lifetracker/MainActivity.java
       - name: App icon
+        # The flat picture is only for old phones. Newer ones use the layered icon in
+        # native/res, which fills whatever shape the phone cuts and can be tinted.
         run: |
           RES=android/app/src/main/res
-          rm -rf $RES/mipmap-anydpi-v26
-          for d in $RES/mipmap-*; do
+          for d in $RES/mipmap-*dpi; do
             cp ../public/icon-512.png $d/ic_launcher.png
             cp ../public/icon-512.png $d/ic_launcher_round.png
             rm -f $d/ic_launcher_foreground.png
           done
+          rm -rf $RES/mipmap-anydpi-v26
+          cp -r native/res/. $RES/
       - name: Build
         run: cd android && ./gradlew --no-daemon assembleRelease
       - name: Sign
